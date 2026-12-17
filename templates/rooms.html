@@ -1,0 +1,432 @@
+{% extends "base.html" %}
+{% block title %}Our Rooms — Saha Palace and Suites{% endblock %}
+{% block head %}
+<style>
+  .rooms-page { padding: 80px 0 60px; }
+  .view-tabs { display: flex; gap: 0; margin-bottom: 24px; border-bottom: 2px solid var(--glass-border); }
+  .view-tab { padding: 10px 24px; border: none; background: none; cursor: pointer; font-family: 'DM Sans', sans-serif; font-size: 0.9rem; font-weight: 600; color: var(--text-muted); border-bottom: 2px solid transparent; margin-bottom: -2px; transition: var(--transition); }
+  .view-tab:hover { color: var(--gold); }
+  .view-tab.active { color: var(--gold); border-bottom-color: var(--gold); }
+  .filter-bar { background: var(--card); border: 1px solid var(--glass-border); border-radius: var(--radius); padding: 14px 20px; display: flex; align-items: center; gap: 14px; margin-bottom: 24px; flex-wrap: wrap; }
+  .filter-bar label { font-size: 0.79rem; color: var(--text-muted); white-space: nowrap; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }
+  .filter-bar select { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--text); padding: 8px 12px; font-size: 0.85rem; font-family: 'DM Sans', sans-serif; outline: none; transition: var(--transition); cursor: pointer; min-width: 140px; }
+  .filter-bar select:focus { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(201,168,76,0.12); }
+  .filter-divider { width: 1px; height: 28px; background: var(--border); flex-shrink: 0; }
+  .room-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 22px; }
+  .room-card { border-radius: var(--radius-lg); overflow: hidden; background: var(--card); border: 1px solid var(--glass-border); transition: var(--transition); }
+  .room-card:hover { transform: translateY(-5px); box-shadow: 0 24px 48px rgba(0,0,0,0.3); border-color: var(--border); }
+  .room-img-wrap { position: relative; height: 195px; overflow: hidden; background: var(--surface); display:flex; align-items:center; justify-content:center; font-size:3rem; }
+  .room-img-wrap img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.5s ease; }
+  .room-card:hover .room-img-wrap img { transform: scale(1.07); }
+  .room-badge-wrap { position: absolute; top: 12px; left: 12px; }
+  .room-discount-tag { position: absolute; top: 12px; right: 12px; background: var(--danger); color: white; font-size: 0.72rem; font-weight: 700; padding: 4px 10px; border-radius: 100px; }
+  .room-body { padding: 16px 18px 18px; }
+  .location-row { display: flex; gap: 5px; flex-wrap: wrap; margin-bottom: 9px; }
+  .amenity-row { display: flex; flex-wrap: wrap; gap: 4px; margin: 9px 0 4px; }
+  .amenity-tag { font-size: 0.7rem; padding: 3px 8px; }
+  .price-row { display: flex; align-items: baseline; gap: 8px; margin: 10px 0 5px; }
+  .price-orig { font-size: 0.88rem; color: var(--text-dim); text-decoration: line-through; }
+  .price-new { font-size: 1.3rem; font-family: 'Playfair Display', serif; font-weight: 700; color: var(--gold); }
+  .price-only { font-size: 1.3rem; font-family: 'Playfair Display', serif; font-weight: 700; }
+  .meta-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 13px; }
+  .avail-dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; margin-right: 5px; }
+  .pts-earn { font-size: 0.74rem; color: var(--success); font-weight: 600; }
+  #mapView { display: none; }
+  .map-layout { display: grid; grid-template-columns: 280px 1fr; gap: 20px; min-height: 500px; }
+  .map-sidebar { background: var(--card); border: 1px solid var(--glass-border); border-radius: var(--radius); overflow: hidden; display: flex; flex-direction: column; max-height: 560px; }
+  .map-sidebar-header { padding: 13px 16px; background: var(--surface); border-bottom: 1px solid var(--glass-border); font-weight: 700; font-size: 0.88rem; letter-spacing: 0.03em; flex-shrink: 0; }
+  .division-list { overflow-y: auto; flex: 1; }
+  .division-item { border-bottom: 1px solid var(--glass-border); transition: var(--transition); }
+  .division-item.active { border-left: 3px solid var(--gold); }
+  .division-header { padding: 11px 15px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; font-weight: 600; font-size: 0.86rem; transition: var(--transition); }
+  .division-header:hover { background: rgba(201,168,76,0.05); color: var(--gold); }
+  .division-item.active .division-header { color: var(--gold); }
+  .division-districts { display: none; padding: 4px 15px 12px; }
+  .division-item.active .division-districts { display: block; }
+  .district-chip { display: inline-block; margin: 3px 3px 0 0; padding: 3px 10px; background: var(--surface); border: 1px solid var(--border); border-radius: 100px; font-size: 0.73rem; cursor: pointer; transition: var(--transition); color: var(--text-muted); }
+  .district-chip:hover { border-color: var(--gold); color: var(--gold); }
+  .district-chip.selected { background: rgba(201,168,76,0.15); border-color: var(--gold); color: var(--gold); font-weight: 600; }
+  .map-canvas { background: var(--card); border: 1px solid var(--glass-border); border-radius: var(--radius); padding: 20px; position: relative; overflow: visible; display: flex; flex-direction: column; align-items: center; }
+  .bd-map { width: 100%; max-width: 420px; cursor: default; }
+  .division-region { cursor: pointer; transition: all 0.2s ease; stroke: var(--surface); stroke-width: 2.5; stroke-linejoin: round; }
+  .division-region:hover { filter: brightness(1.25); }
+  .division-region.map-active { stroke: var(--gold); stroke-width: 3; filter: brightness(1.3); }
+  .map-tooltip { position: fixed; background: var(--card); border: 1px solid var(--gold); border-radius: var(--radius-sm); padding: 10px 14px; font-size: 0.8rem; pointer-events: none; opacity: 0; transition: opacity 0.15s; z-index: 1000; min-width: 160px; box-shadow: 0 8px 24px rgba(0,0,0,0.4); }
+  .map-tooltip.visible { opacity: 1; }
+  .map-legend { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--glass-border); width: 100%; }
+  .legend-item { display: flex; align-items: center; gap: 5px; font-size: 0.75rem; color: var(--text-muted); cursor: pointer; transition: var(--transition); }
+  .legend-item:hover { color: var(--gold); }
+  .legend-dot { width: 11px; height: 11px; border-radius: 3px; flex-shrink: 0; }
+  .district-rooms-panel { margin-top: 18px; background: var(--card); border: 1px solid var(--glass-border); border-radius: var(--radius); padding: 18px 20px; }
+  .room-type-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 16px; }
+  .room-type-mini { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 14px 10px; text-align: center; cursor: pointer; transition: var(--transition); }
+  .room-type-mini:hover { border-color: var(--gold); background: rgba(201,168,76,0.07); transform: translateY(-2px); }
+  .rtype-icon { font-size: 1.6rem; margin-bottom: 5px; }
+  .rtype-name { font-size: 0.74rem; font-weight: 600; color: var(--text-muted); }
+  .rtype-price { font-size: 0.92rem; font-weight: 700; color: var(--gold); margin-top: 3px; }
+  .rtype-pts { font-size: 0.68rem; color: var(--success); margin-top: 2px; }
+  @media (max-width: 780px) { .map-layout { grid-template-columns: 1fr; } .map-sidebar { max-height: 280px; } }
+  .wish-heart:hover { border-color: #e84393 !important; color: #e84393 !important; }
+  .wish-heart.wishlisted { border-color: #e84393 !important; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="rooms-page">
+  <div class="container">
+
+    <div class="page-header" style="padding-bottom:20px;">
+      <h1>Our <span style="color:var(--gold);">Rooms</span></h1>
+      <p>64 districts · 8 divisions · Standard, Deluxe &amp; Suite — all across Bangladesh</p>
+    </div>
+
+    {% if user_points > 0 %}
+    <div style="background:rgba(201,168,76,0.08); border:1px solid rgba(201,168,76,0.3); border-radius:var(--radius); padding:13px 18px; margin-bottom:20px; display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+      <span style="font-size:1.2rem;">🎁</span>
+      <div>
+        <span class="fw-600">{{ user_points }} reward points</span>
+        <span class="text-muted"> · </span>
+        {% if discount > 0 %}
+          <span style="color:var(--success);">You qualify for <strong>{{ discount }}% discount</strong> on all bookings!</span>
+        {% else %}
+          <span class="text-muted">Earn 100+ points to unlock discounts</span>
+        {% endif %}
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- View Tabs -->
+    <div class="view-tabs">
+      <button class="view-tab active" id="tabGrid" onclick="switchView('grid')">🏨 Room Cards</button>
+      <button class="view-tab" id="tabMap" onclick="switchView('map')">🗺️ Map View</button>
+    </div>
+
+    <!-- Filter Bar -->
+    <div class="filter-bar">
+      <span style="font-weight:700; font-size:0.85rem;">🔍 Filter</span>
+      <div class="filter-divider"></div>
+      <div style="display:flex; align-items:center; gap:8px;">
+        <label>Division</label>
+        <select id="filterDivision" onchange="onDivisionChange()">
+          <option value="">All Divisions</option>
+          {% for div in divisions %}
+          <option value="{{ div }}" {% if sel_division == div %}selected{% endif %}>{{ div }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div style="display:flex; align-items:center; gap:8px;">
+        <label>District</label>
+        <select id="filterDistrict">
+          <option value="">All Districts</option>
+          {% for div, dists in divisions.items() %}
+          {% for d in dists %}
+          <option value="{{ d }}" data-division="{{ div }}" {% if sel_district == d %}selected{% endif %}>{{ d }}</option>
+          {% endfor %}
+          {% endfor %}
+        </select>
+      </div>
+      <div style="display:flex; align-items:center; gap:8px;">
+        <label>Room Type</label>
+        <select id="filterType">
+          <option value="">All Types</option>
+          {% for rt in room_type_names %}
+          <option value="{{ rt }}" {% if sel_type == rt %}selected{% endif %}>{{ rt }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="filter-divider"></div>
+      <button onclick="applyFilters()" class="btn btn-gold btn-sm">Apply</button>
+      <button onclick="clearFilters()" class="btn btn-ghost btn-sm">Clear</button>
+      {% if sel_division or sel_district or sel_type %}
+      <span style="font-size:0.78rem; color:var(--text-muted); margin-left:4px;">
+        <strong>{{ rooms|length }}</strong> result{{ 's' if rooms|length != 1 }}
+      </span>
+      {% endif %}
+    </div>
+
+    <!-- GRID VIEW -->
+    <div id="gridView">
+      {% if rooms %}
+      <div class="room-grid">
+        {% for room in rooms %}
+        <div class="room-card">
+          <div class="room-img-wrap">
+            {% if room.image %}
+              <img src="{{ room.image }}" alt="{{ room.room_type_name }}" loading="lazy">
+            {% else %}
+              {% if room.badge == 'Premium' %}👑{% elif room.badge == 'Popular' %}🌟{% else %}🛏️{% endif %}
+            {% endif %}
+            {% if room.badge == 'Popular' %}
+              <div class="room-badge-wrap"><span class="badge badge-gold" style="font-size:0.7rem;">⭐ Popular</span></div>
+            {% elif room.badge == 'Premium' %}
+              <div class="room-badge-wrap"><span class="badge badge-accent" style="font-size:0.7rem;">💎 Premium</span></div>
+            {% endif %}
+            {% if discount > 0 %}
+              <div class="room-discount-tag">{{ discount }}% OFF</div>
+            {% endif %}
+          </div>
+
+          <div class="room-body">
+            <div class="location-row">
+              <span class="badge badge-accent" style="font-size:0.68rem; padding:2px 8px;">🗺️ {{ room.division }}</span>
+              <span class="badge badge-gold" style="font-size:0.68rem; padding:2px 8px;">📍 {{ room.district }}</span>
+            </div>
+
+            <h3 style="margin-bottom:4px; font-size:1rem;">{{ room.room_type_name }}</h3>
+            <p style="font-size:0.82rem; color:var(--text-muted); line-height:1.5; margin-bottom:0;">{{ room.description }}</p>
+
+            <div class="amenity-row">
+              {% for a in room.amenities %}
+              <span class="amenity-tag">{{ a }}</span>
+              {% endfor %}
+            </div>
+
+            <div class="price-row">
+              {% if room.discounted_price %}
+              <span class="price-orig">${{ room.price }}</span>
+              <span class="price-new">${{ room.discounted_price }}</span>
+              {% else %}
+              <span class="price-only">${{ room.price }}</span>
+              {% endif %}
+              <span style="font-size:0.77rem; color:var(--text-dim);">/night</span>
+            </div>
+
+            <div class="meta-row">
+              <span>
+                <span class="avail-dot" style="background:{{ 'var(--success)' if room.available > 5 else 'var(--warning)' if room.available > 0 else 'var(--danger)' }};"></span>
+                <span style="font-size:0.79rem; color:var(--text-muted);">
+                  {% if room.available > 0 %}{{ room.available }} rooms left{% else %}Sold Out{% endif %}
+                </span>
+              </span>
+              <span class="pts-earn">⭐ +{{ room.points_reward }} pts/night</span>
+              {% if room.avg_rating %}<span style="font-size:0.74rem; color:var(--gold);">★ {{ room.avg_rating }}</span>{% endif %}
+            </div>
+
+            <div style="display:flex; gap:8px; align-items:center;">
+              <a href="/payment?room_type={{ room.type | urlencode }}" style="flex:1;"
+                class="btn btn-gold btn-block btn-sm {% if room.available <= 0 %}disabled{% endif %}"
+                {% if room.available <= 0 %}onclick="return false;" style="pointer-events:none;opacity:0.5;"{% endif %}>
+                {% if room.available <= 0 %}🚫 Sold Out
+                {% else %}Book — ${{ room.discounted_price if room.discounted_price else room.price }}/night{% endif %}
+              </a>
+              <button class="wish-heart {% if room.wishlisted %}wishlisted{% endif %}"
+                onclick="toggleWish(this, '{{ room.type }}')"
+                title="{{ 'Remove from wishlist' if room.wishlisted else 'Save to wishlist' }}"
+                style="background:none; border:1px solid var(--border); border-radius:var(--radius-sm); padding:7px 10px; cursor:pointer; font-size:1rem; transition:var(--transition); flex-shrink:0; color:{% if room.wishlisted %}#e84393{% else %}var(--text-muted){% endif %};">
+                {{ '❤️' if room.wishlisted else '🤍' }}
+              </button>
+            </div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="empty-state">
+        <div class="empty-icon">🔍</div>
+        <h3>No rooms found</h3>
+        <p>Try adjusting your filters to see more results.</p>
+        <button onclick="clearFilters()" class="btn btn-gold mt-2">Clear Filters</button>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- MAP VIEW -->
+    <div id="mapView">
+      <div class="map-layout">
+        <div class="map-sidebar">
+          <div class="map-sidebar-header">🗺️ Browse by Location</div>
+          <div class="division-list">
+            {% for div, dists in divisions.items() %}
+            <div class="division-item" id="divItem-{{ div }}">
+              <div class="division-header" onclick="selectDivision('{{ div }}')">
+                <span>{{ div }}</span>
+                <span style="font-size:0.73rem; color:var(--text-dim); font-weight:400;">{{ dists|length }} districts</span>
+              </div>
+              <div class="division-districts">
+                {% for d in dists %}
+                <span class="district-chip" id="chip-{{ d }}" onclick="selectDistrict('{{ div }}', '{{ d }}')">{{ d }}</span>
+                {% endfor %}
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+
+        <div>
+          <div class="map-canvas">
+            <div style="font-size:0.78rem; color:var(--text-muted); margin-bottom:12px; align-self:flex-start;">
+              Click a division on the map or sidebar to explore districts
+            </div>
+            <svg class="bd-map" viewBox="0 0 500 560" xmlns="http://www.w3.org/2000/svg">
+              <path id="map-Rangpur" class="division-region" fill="#7c5cbf" d="M 110 35 L 235 35 L 258 75 L 248 145 L 205 162 L 165 152 L 125 130 L 95 98 Z" onclick="selectDivision('Rangpur')"/>
+              <text x="172" y="102" fill="white" font-size="13" font-weight="700" text-anchor="middle" pointer-events="none" font-family="sans-serif">Rangpur</text>
+              <path id="map-Mymensingh" class="division-region" fill="#2ec4b6" d="M 248 60 L 335 52 L 352 90 L 342 145 L 295 162 L 258 148 L 248 145 L 258 75 Z" onclick="selectDivision('Mymensingh')"/>
+              <text x="298" y="110" fill="white" font-size="11" font-weight="700" text-anchor="middle" pointer-events="none" font-family="sans-serif">Mymensingh</text>
+              <path id="map-Sylhet" class="division-region" fill="#f77f00" d="M 342 52 L 435 65 L 455 118 L 428 172 L 385 182 L 342 165 L 330 125 Z" onclick="selectDivision('Sylhet')"/>
+              <text x="392" y="122" fill="white" font-size="13" font-weight="700" text-anchor="middle" pointer-events="none" font-family="sans-serif">Sylhet</text>
+              <path id="map-Rajshahi" class="division-region" fill="#e84393" d="M 55 128 L 165 152 L 205 162 L 215 225 L 185 262 L 132 272 L 72 242 L 45 188 Z" onclick="selectDivision('Rajshahi')"/>
+              <text x="135" y="208" fill="white" font-size="13" font-weight="700" text-anchor="middle" pointer-events="none" font-family="sans-serif">Rajshahi</text>
+              <path id="map-Dhaka" class="division-region" fill="#c9a84c" d="M 205 162 L 295 162 L 342 165 L 368 205 L 358 268 L 308 302 L 255 312 L 208 282 L 185 262 L 215 225 Z" onclick="selectDivision('Dhaka')"/>
+              <text x="282" y="238" fill="white" font-size="14" font-weight="700" text-anchor="middle" pointer-events="none" font-family="sans-serif">Dhaka</text>
+              <path id="map-Chittagong" class="division-region" fill="#00b4d8" d="M 368 205 L 435 182 L 475 228 L 482 308 L 462 388 L 418 428 L 368 405 L 338 342 L 328 278 L 358 268 Z" onclick="selectDivision('Chittagong')"/>
+              <text x="412" y="308" fill="white" font-size="12" font-weight="700" text-anchor="middle" pointer-events="none" font-family="sans-serif">Chittagong</text>
+              <path id="map-Khulna" class="division-region" fill="#4caf50" d="M 72 242 L 185 262 L 208 282 L 198 355 L 165 405 L 105 422 L 52 392 L 35 318 Z" onclick="selectDivision('Khulna')"/>
+              <text x="125" y="342" fill="white" font-size="13" font-weight="700" text-anchor="middle" pointer-events="none" font-family="sans-serif">Khulna</text>
+              <path id="map-Barishal" class="division-region" fill="#9c27b0" d="M 208 282 L 255 312 L 308 302 L 338 342 L 315 405 L 272 432 L 222 422 L 188 382 L 175 342 L 198 355 Z" onclick="selectDivision('Barishal')"/>
+              <text x="258" y="372" fill="white" font-size="12" font-weight="700" text-anchor="middle" pointer-events="none" font-family="sans-serif">Barishal</text>
+              <text x="200" y="510" fill="var(--text-dim)" font-size="11" text-anchor="middle" pointer-events="none" font-family="sans-serif" font-style="italic">Bay of Bengal</text>
+            </svg>
+            <div class="map-tooltip" id="mapTooltip"></div>
+            <div class="map-legend">
+              {% set div_colors = [('Rangpur','#7c5cbf'),('Mymensingh','#2ec4b6'),('Sylhet','#f77f00'),('Rajshahi','#e84393'),('Dhaka','#c9a84c'),('Chittagong','#00b4d8'),('Khulna','#4caf50'),('Barishal','#9c27b0')] %}
+              {% for div, col in div_colors %}
+              <div class="legend-item" onclick="selectDivision('{{ div }}')">
+                <div class="legend-dot" style="background:{{ col }};"></div>
+                <span>{{ div }}</span>
+              </div>
+              {% endfor %}
+            </div>
+          </div>
+
+          <div class="district-rooms-panel" id="districtPanel" style="display:none;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:4px;">
+              <div>
+                <div id="panelTitle" style="font-size:1.05rem; font-weight:700;"></div>
+                <div id="panelSub" style="font-size:0.78rem; color:var(--text-muted); margin-top:3px;"></div>
+              </div>
+              <a id="panelViewAll" href="#" class="btn btn-outline btn-sm">View All Rooms →</a>
+            </div>
+            <div class="room-type-grid" id="panelRoomTypes"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const divisionMap = {
+  {% for div, dists in divisions.items() %}"{{ div }}": {{ dists | tojson }},
+  {% endfor %}
+};
+const roomTypes = [
+  { name: "Standard Room", icon: "🛏️", price: 100, pts: 3 },
+  { name: "Deluxe Room",   icon: "🌟", price: 150, pts: 6 },
+  { name: "Suite",         icon: "👑", price: 250, pts: 9 },
+];
+
+function switchView(v) {
+  document.getElementById('gridView').style.display = v === 'grid' ? '' : 'none';
+  document.getElementById('mapView').style.display  = v === 'map'  ? '' : 'none';
+  document.getElementById('tabGrid').classList.toggle('active', v === 'grid');
+  document.getElementById('tabMap').classList.toggle('active',  v === 'map');
+}
+
+function onDivisionChange() {
+  const div = document.getElementById('filterDivision').value;
+  const distSel = document.getElementById('filterDistrict');
+  Array.from(distSel.options).forEach(opt => {
+    if (!opt.value) return;
+    opt.style.display = (!div || (divisionMap[div] && divisionMap[div].includes(opt.value))) ? '' : 'none';
+  });
+  if (div && distSel.value && divisionMap[div] && !divisionMap[div].includes(distSel.value))
+    distSel.value = '';
+}
+
+function applyFilters() {
+  const p = new URLSearchParams();
+  const div  = document.getElementById('filterDivision').value;
+  const dist = document.getElementById('filterDistrict').value;
+  const type = document.getElementById('filterType').value;
+  if (div)  p.set('division', div);
+  if (dist) p.set('district', dist);
+  if (type) p.set('room_type', type);
+  window.location.href = '/rooms?' + p.toString();
+}
+function clearFilters() { window.location.href = '/rooms'; }
+
+function selectDivision(div) {
+  document.querySelectorAll('.division-item').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.division-region').forEach(el => el.classList.remove('map-active'));
+  const item = document.getElementById('divItem-' + div);
+  if (item) item.classList.add('active');
+  const region = document.getElementById('map-' + div);
+  if (region) region.classList.add('map-active');
+  const firstDistrict = divisionMap[div] && divisionMap[div][0];
+  if (firstDistrict) showDistrictPanel(div, firstDistrict);
+}
+
+function selectDistrict(div, district) {
+  document.querySelectorAll('.district-chip').forEach(c => c.classList.remove('selected'));
+  const chip = document.getElementById('chip-' + district);
+  if (chip) chip.classList.add('selected');
+  showDistrictPanel(div, district);
+}
+
+function showDistrictPanel(div, district) {
+  const panel = document.getElementById('districtPanel');
+  panel.style.display = 'block';
+  document.getElementById('panelTitle').innerHTML = `<span style="color:var(--gold)">📍 ${district}</span>`;
+  document.getElementById('panelSub').textContent = `${div} Division · Choose a room type to book`;
+  document.getElementById('panelViewAll').href =
+    `/rooms?division=${encodeURIComponent(div)}&district=${encodeURIComponent(district)}`;
+  document.getElementById('panelRoomTypes').innerHTML = roomTypes.map(rt => `
+    <div class="room-type-mini" onclick="goBook('${district}','${rt.name}')">
+      <div class="rtype-icon">${rt.icon}</div>
+      <div class="rtype-name">${rt.name}</div>
+      <div class="rtype-price">$${rt.price}/night</div>
+      <div class="rtype-pts">⭐ +${rt.pts} pts</div>
+    </div>
+  `).join('');
+}
+
+function goBook(district, roomType) {
+  const key = district + ' \u2014 ' + roomType;
+  window.location.href = '/payment?room_type=' + encodeURIComponent(key);
+}
+
+// Wishlist toggle — FIX: এটা এখন script এর ভেতরে আছে
+async function toggleWish(btn, roomKey) {
+  const formData = new FormData();
+  formData.append('room_key', roomKey);
+  const res = await fetch('/wishlist/toggle', { method: 'POST', body: formData });
+  if (res.ok) {
+    const data = await res.json();
+    const added = data.status === 'added';
+    btn.classList.toggle('wishlisted', added);
+    btn.textContent = added ? '❤️' : '🤍';
+    btn.style.color = added ? '#e84393' : 'var(--text-muted)';
+    btn.style.borderColor = added ? '#e84393' : 'var(--border)';
+    btn.title = added ? 'Remove from wishlist' : 'Save to wishlist';
+  }
+}
+
+// Tooltip
+const tooltip = document.getElementById('mapTooltip');
+document.querySelectorAll('.division-region').forEach(path => {
+  const div = path.id.replace('map-', '');
+  path.addEventListener('mouseenter', () => {
+    const dists = divisionMap[div] || [];
+    tooltip.innerHTML = `<strong style="color:var(--gold)">${div} Division</strong><br>
+      <span style="color:var(--text-muted); font-size:0.75rem;">${dists.length} districts</span><br>
+      <span style="font-size:0.73rem; color:var(--text-dim);">${dists.slice(0,5).join(' · ')}${dists.length > 5 ? ' ...' : ''}</span>`;
+    tooltip.classList.add('visible');
+  });
+  path.addEventListener('mousemove', e => {
+    tooltip.style.left = (e.clientX + 14) + 'px';
+    tooltip.style.top  = (e.clientY - 10) + 'px';
+  });
+  path.addEventListener('mouseleave', () => tooltip.classList.remove('visible'));
+});
+
+document.addEventListener('DOMContentLoaded', () => {
+  onDivisionChange();
+  const params = new URLSearchParams(window.location.search);
+  const div = params.get('division');
+  if (div) { document.getElementById('filterDivision').value = div; onDivisionChange(); }
+});
+</script>
+{% endblock %}

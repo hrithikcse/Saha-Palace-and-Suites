@@ -1,0 +1,354 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — Saha Palace and Suites{% endblock %}
+{% block head %}
+<style>
+  .dashboard-wrap { padding: 90px 0 60px; }
+  .profile-banner {
+    background: linear-gradient(135deg, rgba(201,168,76,0.12), rgba(124,92,191,0.12));
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 28px 32px;
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    margin-bottom: 28px;
+    flex-wrap: wrap;
+  }
+  .profile-info { flex: 1; min-width: 200px; }
+  .profile-info h2 { margin-bottom: 4px; }
+  .profile-badges { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .tier-progress {
+    background: var(--card);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius);
+    padding: 24px;
+    margin-bottom: 24px;
+  }
+  .quick-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
+  .quick-action {
+    background: var(--card);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius);
+    padding: 18px 12px;
+    text-align: center;
+    transition: var(--transition);
+    cursor: pointer;
+    text-decoration: none;
+    color: var(--text);
+    display: block;
+  }
+  .quick-action:hover {
+    border-color: var(--gold);
+    background: var(--card-hover);
+    transform: translateY(-3px);
+    color: var(--text);
+  }
+  .quick-action .qa-icon { font-size: 1.6rem; margin-bottom: 7px; }
+  .quick-action .qa-label { font-size: 0.78rem; font-weight: 600; color: var(--text-muted); }
+  .notif-row {
+    background: linear-gradient(135deg, rgba(201,168,76,0.08), rgba(201,168,76,0.03));
+    border: 1px solid rgba(201,168,76,0.2);
+    border-radius: var(--radius-sm);
+    padding: 12px 16px;
+    font-size: 0.875rem;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+  .chart-container { position: relative; height: 160px; margin-top: 12px; }
+  .section-title-sm {
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .spend-chart-bar {
+    display: flex;
+    align-items: flex-end;
+    gap: 6px;
+    height: 100px;
+    padding: 0 4px;
+  }
+  .bar-wrap { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .bar-fill {
+    width: 100%;
+    background: linear-gradient(to top, var(--gold-dark), var(--gold));
+    border-radius: 4px 4px 0 0;
+    transition: height 0.8s cubic-bezier(.25,.46,.45,.94);
+    min-height: 3px;
+    position: relative;
+  }
+  .bar-fill:hover { filter: brightness(1.15); }
+  .bar-label { font-size: 0.68rem; color: var(--text-dim); }
+  .bar-val { font-size: 0.65rem; color: var(--text-muted); }
+</style>
+{% endblock %}
+
+{% block content %}
+
+{% if discount > 0 %}
+<div class="notif-banner show" id="rewardBanner">
+  🎁 You have <strong>{{ user.points }} points</strong> — Enjoy your <strong>{{ discount }}% discount</strong> on all bookings!
+  <button class="notif-close" onclick="document.getElementById('rewardBanner').classList.remove('show')">✕</button>
+</div>
+{% endif %}
+
+<div class="dashboard-wrap">
+  <div class="container">
+
+    <!-- Profile Banner -->
+    <div class="profile-banner fade-in">
+      <div class="avatar avatar-lg" style="background: linear-gradient(135deg, {{ user.avatar_color }}, var(--gold-dark)); color: white; font-size: 1.8rem; flex-shrink:0;">
+        {{ user.name[0].upper() }}
+      </div>
+      <div class="profile-info">
+        <h2 class="font-serif">{{ user.name }}</h2>
+        <p style="color:var(--text-muted); font-size:0.875rem;">{{ user.email }} &middot; {{ user.phone }}</p>
+        <p style="color:var(--text-dim); font-size:0.78rem; margin-top:4px;">Member since {{ user.created_at.strftime('%B %Y') if user.created_at else 'N/A' }}</p>
+        <div class="profile-badges">
+          <span class="badge badge-gold">✦ Member</span>
+          {% if user.points >= 500 %}<span class="badge badge-accent">💎 Platinum</span>
+          {% elif user.points >= 250 %}<span class="badge badge-gold">⭐ Gold</span>
+          {% elif user.points >= 100 %}<span class="badge badge-success">🥈 Silver</span>
+          {% else %}<span class="badge badge-accent">🌱 Explorer</span>{% endif %}
+          {% if total_bookings > 0 %}<span class="badge" style="background:rgba(46,196,182,0.1);color:var(--success);border:1px solid rgba(46,196,182,0.3);">{{ total_bookings }} Booking{{ 's' if total_bookings != 1 }}</span>{% endif %}
+          {% if wishlist_count > 0 %}<span class="badge" style="background:rgba(232,67,147,0.1);color:#e84393;border:1px solid rgba(232,67,147,0.3);">❤️ {{ wishlist_count }} Saved</span>{% endif %}
+        </div>
+      </div>
+      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <a href="/update" class="btn btn-outline btn-sm">✏️ Edit Profile</a>
+        <a href="/logout" class="btn btn-ghost btn-sm">Sign Out</a>
+      </div>
+    </div>
+
+    <!-- Stats Grid -->
+    <div class="grid-4 mb-4 fade-in">
+      <div class="stat-card">
+        <div class="stat-icon stat-icon-gold">🏆</div>
+        <div>
+          <div class="stat-value text-gold">{{ user.points }}</div>
+          <div class="stat-label">Reward Points</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon stat-icon-accent">🛏️</div>
+        <div>
+          <div class="stat-value">{{ total_bookings }}</div>
+          <div class="stat-label">Total Bookings</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon stat-icon-success">💰</div>
+        <div>
+          <div class="stat-value">${{ "%.0f"|format(total_spent) }}</div>
+          <div class="stat-label">Total Spent</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon stat-icon-danger">🎁</div>
+        <div>
+          <div class="stat-value text-gold">{{ discount }}%</div>
+          <div class="stat-label">Your Discount</div>
+        </div>
+      </div>
+    </div>
+
+    <div style="display:grid; grid-template-columns: 1fr 320px; gap:22px;" class="resp-grid">
+
+      <!-- Left Column -->
+      <div>
+
+        <!-- Tier Progress -->
+        <div class="tier-progress fade-in mb-3">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+            <span style="font-weight:700;">🏅 Rewards Progress</span>
+            <span class="text-gold fw-600">{{ user.points }} pts</span>
+          </div>
+          {% if user.points < 100 %}
+            {% set next = 100 %} {% set pct = (user.points / 100 * 100)|int %} {% set next_label = "Silver (5% off)" %}
+          {% elif user.points < 250 %}
+            {% set next = 250 %} {% set pct = ((user.points - 100) / 150 * 100)|int %} {% set next_label = "Gold (10% off)" %}
+          {% elif user.points < 500 %}
+            {% set next = 500 %} {% set pct = ((user.points - 250) / 250 * 100)|int %} {% set next_label = "Platinum (20% off)" %}
+          {% else %}
+            {% set next = 500 %} {% set pct = 100 %} {% set next_label = "Max Tier! 🎉" %}
+          {% endif %}
+          <div class="progress-bar-wrap">
+            <div class="progress-bar" id="tierBar" style="width:0%;" data-target="{{ [pct, 100]|min }}"></div>
+          </div>
+          <div style="display:flex; justify-content:space-between; margin-top:8px; font-size:0.78rem; color:var(--text-dim);">
+            <span>{{ user.points }} pts</span>
+            <span>Next: {{ next_label }}</span>
+          </div>
+          <div class="divider"></div>
+          <div style="display:flex; gap:20px; flex-wrap:wrap;">
+            <div class="flex-center gap-1"><div class="tier-dot" style="background:#aaa;"></div><span class="text-xs text-dim">100 pts = 5% off</span></div>
+            <div class="flex-center gap-1"><div class="tier-dot" style="background:var(--gold);"></div><span class="text-xs text-dim">250 pts = 10% off</span></div>
+            <div class="flex-center gap-1"><div class="tier-dot" style="background:var(--accent);"></div><span class="text-xs text-dim">500 pts = 20% off</span></div>
+          </div>
+        </div>
+
+        <!-- Spending Chart -->
+        <div class="card fade-in mb-3">
+          <div class="section-title-sm">📊 Monthly Spending (Last 6 Months)</div>
+          <div class="spend-chart-bar" id="spendChart"></div>
+          <div style="text-align:center; font-size:0.72rem; color:var(--text-dim); margin-top:8px;">Hover over bars to see amounts</div>
+        </div>
+
+        <!-- Recent Bookings -->
+        <div class="card fade-in">
+          <div class="flex-between mb-3">
+            <div class="section-title-sm">🛏️ Recent Bookings</div>
+            <a href="/bookings" class="btn btn-outline btn-sm">View All</a>
+          </div>
+          {% if bookings %}
+          <div style="display:flex; flex-direction:column; gap:10px;">
+            {% for b in bookings %}
+            {% set parts = b.room_type.split(' — ') %}
+            {% set rtype = parts[1] if parts|length == 2 else b.room_type %}
+            {% set district = parts[0] if parts|length == 2 else '' %}
+            <div class="booking-item" style="border-radius:var(--radius-sm); {% if b.status == 'cancelled' %}opacity:0.6;{% endif %}">
+              <div>
+                <div style="font-weight:600; font-size:0.88rem;">{{ rtype }}</div>
+                {% if district %}<div class="text-xs text-muted mt-1">📍 {{ district }}</div>{% endif %}
+                <div class="text-xs text-dim mt-1">{{ b.booking_ref }} · {{ b.created_at.strftime('%b %d, %Y') }}{% if b.nights and b.nights > 1 %} · {{ b.nights }} nights{% endif %}</div>
+              </div>
+              <div style="text-align:right;">
+                <div class="text-gold fw-600">${{ "%.0f"|format(b.price_paid) }}</div>
+                <span class="badge {% if b.status == 'cancelled' %}badge-danger{% else %}badge-success{% endif %}" style="font-size:0.65rem;">{{ b.status|upper }}</span>
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+          {% else %}
+          <div class="empty-state">
+            <div class="empty-icon">🛎️</div>
+            <p>No bookings yet. <a href="/rooms">Explore rooms</a> to get started!</p>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Right Column -->
+      <div>
+        <!-- Quick Actions -->
+        <div class="card fade-in mb-3">
+          <div class="section-title-sm mb-3">⚡ Quick Actions</div>
+          <div class="quick-actions">
+            <a href="/rooms" class="quick-action">
+              <div class="qa-icon">🏨</div>
+              <div class="qa-label">Browse Rooms</div>
+            </a>
+            <a href="/bookings" class="quick-action">
+              <div class="qa-icon">📋</div>
+              <div class="qa-label">My Bookings</div>
+            </a>
+            <a href="/wishlist" class="quick-action">
+              <div class="qa-icon">❤️</div>
+              <div class="qa-label">Wishlist</div>
+            </a>
+            <a href="/feedback" class="quick-action">
+              <div class="qa-icon">⭐</div>
+              <div class="qa-label">Leave Review</div>
+            </a>
+            <a href="/feedbacks" class="quick-action">
+              <div class="qa-icon">💬</div>
+              <div class="qa-label">All Reviews</div>
+            </a>
+            <a href="/update" class="quick-action">
+              <div class="qa-icon">✏️</div>
+              <div class="qa-label">Edit Profile</div>
+            </a>
+            <a href="/notifications" class="quick-action" style="position:relative">
+              <div class="qa-icon">🔔</div>
+              <div class="qa-label">Alerts</div>
+              {% if unread_notifications > 0 %}<span style="position:absolute;top:8px;right:12px;background:#e84393;color:#fff;border-radius:50%;width:16px;height:16px;font-size:0.6rem;font-weight:700;display:flex;align-items:center;justify-content:center">{{ unread_notifications }}</span>{% endif %}
+            </a>
+          </div>
+          {% if unreviewed > 0 %}
+          <div style="background:linear-gradient(135deg,rgba(46,196,182,0.1),rgba(46,196,182,0.05));border:1px solid rgba(46,196,182,0.25);border-radius:var(--radius-sm);padding:12px 16px;margin-top:14px;font-size:0.875rem;display:flex;align-items:center;gap:12px">
+            <span>⭐</span>
+            <span>You have <strong>{{ unreviewed }}</strong> booking(s) pending review. <a href="/bookings" style="color:#2ec4b6">Leave feedback →</a></span>
+          </div>
+          {% endif %}
+        </div>
+
+        <!-- Notifications -->
+        <div class="card fade-in">
+          <div class="section-title-sm mb-3">🔔 Notifications</div>
+          {% if user.points < 100 %}
+          <div class="notif-row">
+            <span>🎯</span>
+            <span>Earn <strong>{{ 100 - user.points }}</strong> more points for 5% discount!</span>
+          </div>
+          {% elif user.points < 250 %}
+          <div class="notif-row">
+            <span>⭐</span>
+            <span>{{ 250 - user.points }} points to <strong>Gold tier (10% off)</strong>!</span>
+          </div>
+          {% elif user.points < 500 %}
+          <div class="notif-row">
+            <span>💎</span>
+            <span>{{ 500 - user.points }} points to <strong>Platinum (20% off)</strong>!</span>
+          </div>
+          {% else %}
+          <div class="notif-row">
+            <span>🎉</span>
+            <span>Maximum tier reached! Enjoy <strong>20% discount</strong>!</span>
+          </div>
+          {% endif %}
+          <div class="notif-row">
+            <span>📅</span>
+            <span>Multi-night bookings earn <strong>points per night!</strong></span>
+          </div>
+          {% if wishlist_count > 0 %}
+          <div class="notif-row">
+            <span>❤️</span>
+            <span>You have <strong>{{ wishlist_count }}</strong> room{{ 's' if wishlist_count != 1 }} saved in your <a href="/wishlist">wishlist</a>!</span>
+          </div>
+          {% endif %}
+          <div class="notif-row">
+            <span>💡</span>
+            <span>Cancellations automatically refund your points.</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Animate tier progress bar
+setTimeout(() => {
+  const bar = document.getElementById('tierBar');
+  if (bar) bar.style.width = bar.dataset.target + '%';
+}, 300);
+
+// Spending chart
+const monthlyData = {{ monthly_data | safe }};
+const maxSpend = Math.max(...monthlyData.map(d => d.spent), 1);
+const chart = document.getElementById('spendChart');
+if (chart) {
+  monthlyData.forEach(d => {
+    const pct = Math.max((d.spent / maxSpend) * 100, 3);
+    const wrap = document.createElement('div');
+    wrap.className = 'bar-wrap';
+    wrap.innerHTML = `
+      <div class="bar-val">${d.spent > 0 ? '$' + d.spent.toFixed(0) : ''}</div>
+      <div class="bar-fill" style="height:${pct}%;" title="${d.month}: $${d.spent.toFixed(0)}"></div>
+      <div class="bar-label">${d.month}</div>
+    `;
+    chart.appendChild(wrap);
+  });
+}
+</script>
+{% endblock %}

@@ -1,0 +1,699 @@
+{% extends "base.html" %}
+{% block title %}Secure Payment — Saha Palace and Suites{% endblock %}
+{% block head %}
+<style>
+.pay-page{padding:88px 0 60px}
+.pay-wrap{max-width:500px;margin:0 auto;padding:0 18px}
+.pay-summary{background:linear-gradient(135deg,rgba(201,168,76,.07),rgba(124,92,191,.07));border:1px solid var(--border);border-radius:14px;padding:16px 20px;margin-bottom:20px}
+.sum-head{font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.12em;color:var(--text-muted);margin-bottom:10px}
+.sum-row{display:flex;justify-content:space-between;padding:6px 0;font-size:.875rem}
+.sum-row+.sum-row{border-top:1px solid var(--glass-border)}
+.sum-total{font-size:1.3rem;font-weight:700;font-family:'Playfair Display',serif;color:var(--gold)}
+.method-btns{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:22px}
+.m-btn{display:flex;flex-direction:column;align-items:center;gap:7px;padding:13px 8px;border-radius:12px;border:2px solid var(--glass-border);background:var(--card);cursor:pointer;transition:all .2s;position:relative}
+.m-btn:hover{border-color:var(--border);transform:translateY(-1px)}
+.m-btn.sel-card{border-color:#1a1f71;background:rgba(26,31,113,.06)}
+.m-btn.sel-bkash{border-color:#e2136e;background:rgba(226,19,110,.06)}
+.m-btn.sel-nagad{border-color:#f05a28;background:rgba(240,90,40,.06)}
+.m-btn-lbl{font-size:.7rem;font-weight:700;color:var(--text-muted)}
+.m-tick{position:absolute;top:7px;right:7px;width:16px;height:16px;border-radius:50%;font-size:9px;color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .2s}
+.sel-card .m-tick{background:#1a1f71;opacity:1}
+.sel-bkash .m-tick{background:#e2136e;opacity:1}
+.sel-nagad .m-tick{background:#f05a28;opacity:1}
+.pay-panel{display:none}
+.pay-panel.open{display:block;animation:pIn .25s ease}
+@keyframes pIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:translateY(0)}}
+
+/* ── CARD ── */
+.cc-card{width:100%;aspect-ratio:1.586;border-radius:18px;padding:18px 22px;color:#fff;position:relative;overflow:hidden;background:linear-gradient(135deg,#1a1f71,#283593,#3949ab);box-shadow:0 10px 36px rgba(26,31,113,.4);margin-bottom:16px;transition:background .35s,box-shadow .35s;font-family:'DM Mono','Courier New',monospace}
+.cc-card.mc{background:linear-gradient(135deg,#1c1c1e,#2c2c2e);box-shadow:0 10px 36px rgba(0,0,0,.45)}
+.cc-card.amx{background:linear-gradient(135deg,#006fcf,#0077b6);box-shadow:0 10px 36px rgba(0,111,207,.4)}
+.cc-shine{position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,255,255,.07) 0%,transparent 55%);pointer-events:none}
+.cc-c1{position:absolute;width:200px;height:200px;border-radius:50%;background:rgba(255,255,255,.04);top:-70px;right:-50px}
+.cc-c2{position:absolute;width:140px;height:140px;border-radius:50%;background:rgba(255,255,255,.03);bottom:-60px;left:-30px}
+.cc-bank{font-size:.62rem;font-weight:700;letter-spacing:.15em;text-transform:uppercase;opacity:.6;font-family:'DM Sans',sans-serif;margin-bottom:10px}
+.cc-chip-row{display:flex;align-items:center;gap:9px;margin-bottom:14px}
+.cc-num{font-size:.98rem;letter-spacing:3.5px;font-weight:500;margin-bottom:14px;text-shadow:0 1px 3px rgba(0,0,0,.3);min-height:1.4em}
+.cc-bot{display:flex;justify-content:space-between;align-items:flex-end}
+.cc-lbl{font-size:.56rem;text-transform:uppercase;letter-spacing:.1em;opacity:.5;font-family:'DM Sans',sans-serif}
+.cc-val{font-size:.78rem;font-weight:500;font-family:'DM Sans',sans-serif;letter-spacing:.06em;text-transform:uppercase;margin-top:2px;min-height:1.1em}
+.cc-net{position:absolute;bottom:16px;right:18px}
+.net-badge{display:inline-flex;align-items:center;gap:5px;font-size:.7rem;font-weight:700;padding:3px 9px;border-radius:5px;margin-bottom:11px;background:rgba(26,31,113,.1);color:#1a1f71;border:1px solid rgba(26,31,113,.2)}
+[data-theme=dark] .net-badge{background:rgba(100,130,255,.1);color:#7a9fff;border-color:rgba(100,130,255,.2)}
+.net-badge.mc-b{background:rgba(0,0,0,.07);color:var(--text-muted);border-color:rgba(0,0,0,.15)}
+.net-badge.ax-b{background:rgba(0,111,207,.08);color:#006fcf;border-color:rgba(0,111,207,.2)}
+.cc-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tds-wrap{border:1.5px solid #1a1f71;border-radius:14px;overflow:hidden;margin-bottom:16px}
+.tds-hdr{background:linear-gradient(90deg,#1a1f71,#283593);padding:13px 18px;display:flex;align-items:center;gap:10px;color:#fff}
+.tds-hdr-i{width:36px;height:36px;background:rgba(255,255,255,.15);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:.88rem;flex-shrink:0}
+.tds-hdr h3{margin:0;font-size:.9rem;font-weight:700}
+.tds-hdr p{margin:2px 0 0;font-size:.68rem;opacity:.75}
+.tds-body{background:var(--card);padding:16px 18px}
+.tds-bank{background:rgba(26,31,113,.05);border:1px solid rgba(26,31,113,.12);border-radius:8px;padding:10px 14px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center}
+.tds-bank-n{font-weight:700;font-size:.85rem;color:#1a1f71}
+[data-theme=dark] .tds-bank-n{color:#7a9fff}
+.tds-info{background:rgba(26,31,113,.04);border:1px solid rgba(26,31,113,.1);border-radius:8px;padding:9px 13px;font-size:.78rem;color:var(--text-muted);display:flex;gap:7px;align-items:flex-start;margin-bottom:12px;line-height:1.5}
+.otp-row{display:flex;gap:7px;justify-content:center;margin-bottom:12px}
+.otp-c{width:42px;height:50px;border:2px solid rgba(26,31,113,.2);border-radius:9px;background:var(--surface);text-align:center;font-size:1.2rem;font-weight:700;font-family:'DM Mono','Courier New',monospace;color:#1a1f71;outline:none;caret-color:#1a1f71;transition:border-color .15s}
+.otp-c:focus{border-color:#1a1f71;box-shadow:0 0 0 3px rgba(26,31,113,.1)}
+.btn-cc{width:100%;padding:13px;border:none;border-radius:10px;background:linear-gradient(135deg,#1a1f71,#283593);color:#fff;font-size:.95rem;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:7px;transition:opacity .15s;font-family:'DM Sans',sans-serif}
+.btn-cc:hover{opacity:.9}
+.btn-cc:disabled{opacity:.45;cursor:not-allowed}
+
+/* ── bKASH / NAGAD shared ── */
+.mfs-wrap-bk{border:1.5px solid #e2136e;border-radius:14px;overflow:hidden;margin-bottom:14px}
+.mfs-wrap-ng{border:1.5px solid #f05a28;border-radius:14px;overflow:hidden;margin-bottom:14px}
+.mfs-hdr-bk{background:#e2136e}
+.mfs-hdr-ng{background:linear-gradient(90deg,#f05a28,#e04820)}
+.mfs-hdr-top{padding:13px 18px;display:flex;align-items:center;gap:11px}
+.mfs-logo{width:40px;height:40px;background:#fff;border-radius:9px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.mfs-hdr-title{color:#fff;font-size:.9rem;font-weight:700;margin:0}
+.mfs-hdr-sub{color:rgba(255,255,255,.8);font-size:.68rem;margin:2px 0 0}
+.prog-bar{height:3px;background:rgba(255,255,255,.25)}
+.prog-fill{height:3px;background:#fff;transition:width .4s ease}
+.mfs-body{background:var(--card);padding:16px 18px}
+.amt-card-bk{background:rgba(226,19,110,.06);border:1px solid rgba(226,19,110,.15);border-radius:9px;padding:12px 14px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center}
+.amt-card-ng{background:rgba(240,90,40,.06);border:1px solid rgba(240,90,40,.15);border-radius:9px;padding:12px 14px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center}
+.amt-lbl{font-size:.7rem;color:var(--text-muted);margin-bottom:3px;font-weight:500}
+.amt-val-bk{font-size:1.15rem;font-weight:700;color:#e2136e;font-family:'Playfair Display',serif}
+.amt-val-ng{font-size:1.15rem;font-weight:700;color:#f05a28;font-family:'Playfair Display',serif}
+.amt-merchant{font-size:.68rem;color:var(--text-muted);margin-top:2px}
+.step-lbl{font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--text-muted);margin-bottom:10px}
+.tel-row-bk{display:flex;border:1.5px solid rgba(226,19,110,.3);border-radius:10px;overflow:hidden;background:var(--surface);margin-bottom:5px;transition:box-shadow .2s}
+.tel-row-bk:focus-within{border-color:#e2136e;box-shadow:0 0 0 3px rgba(226,19,110,.1)}
+.tel-row-ng{display:flex;border:1.5px solid rgba(240,90,40,.3);border-radius:10px;overflow:hidden;background:var(--surface);margin-bottom:5px;transition:box-shadow .2s}
+.tel-row-ng:focus-within{border-color:#f05a28;box-shadow:0 0 0 3px rgba(240,90,40,.1)}
+.tel-pre-bk{padding:0 11px;display:flex;align-items:center;gap:6px;font-size:.82rem;font-weight:700;white-space:nowrap;flex-shrink:0;background:rgba(226,19,110,.08);border-right:1px solid rgba(226,19,110,.18);color:#e2136e}
+.tel-pre-ng{padding:0 11px;display:flex;align-items:center;gap:6px;font-size:.82rem;font-weight:700;white-space:nowrap;flex-shrink:0;background:rgba(240,90,40,.08);border-right:1px solid rgba(240,90,40,.18);color:#f05a28}
+.tel-inp{flex:1;padding:11px 12px;background:transparent;border:none;outline:none;font-size:.92rem;color:var(--text);font-family:'DM Sans',sans-serif}
+.tel-hint{font-size:.68rem;color:var(--text-muted);margin-bottom:13px}
+.otp-info-bk{background:rgba(226,19,110,.05);border:1px solid rgba(226,19,110,.15);border-radius:8px;padding:9px 13px;font-size:.78rem;color:var(--text-muted);display:flex;gap:7px;align-items:flex-start;margin-bottom:11px;line-height:1.5}
+.otp-info-ng{background:rgba(240,90,40,.05);border:1px solid rgba(240,90,40,.15);border-radius:8px;padding:9px 13px;font-size:.78rem;color:var(--text-muted);display:flex;gap:7px;align-items:flex-start;margin-bottom:11px;line-height:1.5}
+.otp-timer{font-size:.72rem;color:var(--text-muted);text-align:center;margin-bottom:8px}
+.otp-timer span{font-weight:700}
+.otp-timer.red span{color:#e2136e}
+.otp-row-mfs{display:flex;gap:7px;justify-content:center;margin-bottom:10px}
+.otp-bk{width:42px;height:50px;border:2px solid rgba(226,19,110,.2);border-radius:9px;background:var(--surface);text-align:center;font-size:1.2rem;font-weight:700;font-family:'DM Mono','Courier New',monospace;color:#e2136e;outline:none;caret-color:#e2136e;transition:border-color .15s}
+.otp-bk:focus{border-color:#e2136e;box-shadow:0 0 0 3px rgba(226,19,110,.12)}
+.otp-ng{width:42px;height:50px;border:2px solid rgba(240,90,40,.2);border-radius:9px;background:var(--surface);text-align:center;font-size:1.2rem;font-weight:700;font-family:'DM Mono','Courier New',monospace;color:#f05a28;outline:none;caret-color:#f05a28;transition:border-color .15s}
+.otp-ng:focus{border-color:#f05a28;box-shadow:0 0 0 3px rgba(240,90,40,.12)}
+.resend-row{font-size:.72rem;text-align:center;color:var(--text-muted);margin-bottom:11px}
+.resend-bk{color:#e2136e;font-weight:700;cursor:pointer}
+.resend-ng{color:#f05a28;font-weight:700;cursor:pointer}
+.pin-lbl{font-size:.82rem;font-weight:700;color:var(--text);margin-bottom:9px;text-align:center}
+.pin-dots{display:flex;gap:12px;justify-content:center;background:var(--surface);border:1px solid var(--glass-border);border-radius:10px;padding:12px;margin-bottom:13px}
+.pdot{width:14px;height:14px;border-radius:50%;background:transparent;transition:all .15s}
+.pdot.bk-d{border:2px solid rgba(226,19,110,.3)}
+.pdot.ng-d{border:2px solid rgba(240,90,40,.3)}
+.pdot.bk-d.on{background:#e2136e;border-color:#e2136e}
+.pdot.ng-d.on{background:#f05a28;border-color:#f05a28}
+.keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-bottom:10px}
+.kp{height:46px;border:1px solid var(--glass-border);border-radius:10px;background:var(--surface);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:all .12s;user-select:none}
+.kp.bk:hover{background:rgba(226,19,110,.07);border-color:rgba(226,19,110,.3)}
+.kp.bk:active{transform:scale(.93);background:rgba(226,19,110,.14)}
+.kp.ng:hover{background:rgba(240,90,40,.07);border-color:rgba(240,90,40,.3)}
+.kp.ng:active{transform:scale(.93);background:rgba(240,90,40,.14)}
+.kp-n{font-size:1.05rem;font-weight:700;color:var(--text);line-height:1}
+.kp-s{font-size:.5rem;color:var(--text-dim);letter-spacing:.08em;margin-top:1px}
+.kp-del-bk{font-size:.88rem;font-weight:700;color:#e2136e}
+.kp-del-ng{font-size:.88rem;font-weight:700;color:#f05a28}
+.btn-bk{width:100%;padding:13px;border:none;border-radius:10px;background:#e2136e;color:#fff;font-size:.95rem;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:7px;font-family:'DM Sans',sans-serif;transition:background .15s}
+.btn-bk:hover{background:#c60f60}
+.btn-bk:disabled{opacity:.45;cursor:not-allowed}
+.btn-ng{width:100%;padding:13px;border:none;border-radius:10px;background:#f05a28;color:#fff;font-size:.95rem;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:7px;font-family:'DM Sans',sans-serif;transition:background .15s}
+.btn-ng:hover{background:#d84a1e}
+.btn-ng:disabled{opacity:.45;cursor:not-allowed}
+.btn-ghost-s{width:100%;background:none;border:none;color:var(--text-muted);font-size:.78rem;cursor:pointer;padding:7px;margin-top:4px;font-family:'DM Sans',sans-serif}
+.btn-ghost-s:hover{color:var(--text)}
+.trust-n{display:flex;align-items:flex-start;gap:7px;font-size:.73rem;color:var(--text-muted);padding:9px 12px;border:1px solid var(--glass-border);border-radius:8px;margin-top:11px;line-height:1.5}
+.sec-note{display:flex;align-items:flex-start;gap:7px;font-size:.73rem;color:var(--text-muted);padding:9px 12px;border:1px solid var(--glass-border);border-radius:8px;margin-top:11px}
+.spin{display:none;width:16px;height:16px;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:sp .7s linear infinite;flex-shrink:0}
+@keyframes sp{to{transform:rotate(360deg)}}
+.idle-hint{text-align:center;padding:28px 0;color:var(--text-muted);font-size:.875rem}
+.bd-flag{width:18px;height:12px;display:inline-block;flex-shrink:0;border-radius:2px;background:linear-gradient(to bottom,#006a4e 0 33%,#f42a41 33% 67%,#006a4e 67% 100%)}
+@media(max-width:440px){.otp-bk,.otp-ng,.otp-c{width:36px;height:44px;font-size:1.1rem}.otp-row,.otp-row-mfs{gap:5px}}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="pay-page">
+<div class="pay-wrap fade-in">
+
+  <div style="text-align:center;margin-bottom:22px">
+    <h1 class="font-serif" style="font-size:1.7rem">Secure <span style="color:var(--gold)">Checkout</span></h1>
+    <p class="text-muted" style="font-size:.875rem;margin-top:4px">{{ room_type }}</p>
+  </div>
+
+  <div class="pay-summary">
+    <div class="sum-head">Booking Summary</div>
+    <div class="sum-row"><span style="color:var(--text-muted)">Room</span><span class="fw-600">{{ room_type }}</span></div>
+    <div class="sum-row">
+      <span style="color:var(--text-muted)">Base Price</span>
+      <span>{% if discount > 0 %}<span style="text-decoration:line-through;color:var(--text-dim)">${{ price }}</span>{% else %}${{ price }}{% endif %}</span>
+    </div>
+    {% if discount > 0 %}
+    <div class="sum-row"><span style="color:var(--text-muted)">Reward Discount ({{ discount }}%)</span><span style="color:var(--success)">–${{ price - final_price }}</span></div>
+    {% endif %}
+    {% if promo_discount %}
+    <div class="sum-row"><span style="color:var(--text-muted)">Promo ({{ promo_code }}) –{{ promo_discount|int }}%</span><span style="color:#2ec4b6">Applied ✅</span></div>
+    {% endif %}
+    <div class="sum-row" style="border-top:2px solid var(--border)!important;margin-top:5px;padding-top:12px">
+      <span class="fw-600">Total Payable</span><span class="sum-total">${{ final_price }}</span>
+    </div>
+  </div>
+
+<!-- Promo Code -->
+<div style="background:var(--surface);border:1px solid rgba(201,168,76,0.25);border-radius:var(--radius);padding:16px 18px;margin-bottom:16px">
+  <div style="font-weight:700;font-size:0.875rem;margin-bottom:10px;color:var(--gold)">🎟️ Have a Promo Code?</div>
+  <div style="display:flex;gap:8px">
+    <input type="text" id="promoInput" placeholder="Enter code (e.g. WELCOME10)" class="form-control" value="{{ promo_code }}" style="flex:1;text-transform:uppercase">
+    <button type="button" onclick="applyPromo()" class="btn btn-sm" id="promoBtn" style="white-space:nowrap">Apply</button>
+    {% if promo_code %}<button type="button" onclick="removePromo()" class="btn btn-sm" style="color:#e84393;border-color:#e84393">✕ Remove</button>{% endif %}
+  </div>
+  <div id="promoMsg" style="font-size:0.8rem;margin-top:6px;{% if promo_code %}color:#2ec4b6{% endif %}">
+    {% if promo_code %}✅ {{ promo_code }} applied — extra {{ promo_discount|int }}% off!{% endif %}
+  </div>
+</div>
+<script>
+function applyPromo() {
+  const code = document.getElementById("promoInput").value.trim().toUpperCase();
+  if (!code) return;
+  document.getElementById("promoBtn").textContent = "...";
+  fetch("/api/apply_promo",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code})})
+    .then(r=>r.json()).then(d=>{
+      document.getElementById("promoMsg").textContent=d.message;
+      document.getElementById("promoMsg").style.color=d.success?"#2ec4b6":"#e84393";
+      document.getElementById("promoBtn").textContent="Apply";
+      if(d.success) setTimeout(()=>location.reload(),800);
+    });
+}
+function removePromo() { fetch("/api/remove_promo",{method:"POST"}).then(()=>location.reload()); }
+document.getElementById("promoInput").addEventListener("keydown",e=>{if(e.key==="Enter")applyPromo()});
+</script>
+
+<!-- Date Picker Section -->
+<div style="background:var(--surface); border:1px solid rgba(201,168,76,0.3); border-radius:var(--radius); padding:18px 20px; margin-bottom:20px;">
+  <div style="font-weight:700; font-size:0.9rem; margin-bottom:14px; color:var(--gold);">📅 Select Stay Dates</div>
+  <form action="/set_dates" method="POST">
+    <input type="hidden" name="room_type" value="{{ room_type }}">
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:12px;">
+      <div>
+        <label class="form-label" style="font-size:0.78rem;">Check-in</label>
+        <input type="date" name="check_in" id="checkIn" class="form-input"
+          style="font-size:0.85rem; padding:8px 12px;"
+          min="{{ now().strftime('%Y-%m-%d') }}"
+          onchange="updateNights()">
+      </div>
+      <div>
+        <label class="form-label" style="font-size:0.78rem;">Check-out</label>
+        <input type="date" name="check_out" id="checkOut" class="form-input"
+          style="font-size:0.85rem; padding:8px 12px;"
+          min="{{ now().strftime('%Y-%m-%d') }}"
+          onchange="updateNights()">
+      </div>
+    </div>
+    <div id="nightsPreview" style="font-size:0.82rem; color:var(--text-muted); margin-bottom:10px; display:none; padding:8px 12px; background:rgba(201,168,76,0.08); border-radius:var(--radius-sm);">
+      🌙 <strong id="nightsCount">1</strong> night(s) &nbsp;·&nbsp; Total: <strong id="totalPreview">${{ final_price }}</strong> &nbsp;·&nbsp; ⭐ <span id="ptsPreview">0</span> pts
+    </div>
+    <button type="submit" class="btn btn-outline btn-sm" style="font-size:0.8rem;">✓ Confirm Dates</button>
+    <span style="font-size:0.72rem; color:var(--text-dim); margin-left:10px;">{{ nights }} night{{ 's' if nights != 1 }} selected</span>
+  </form>
+</div>
+
+  <div style="font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.12em;color:var(--text-muted);margin-bottom:9px">Select Payment Method</div>
+  <div class="method-btns">
+    <button type="button" class="m-btn" id="mb-card" onclick="pick('card')">
+      <div class="m-tick" id="mk-card">✓</div>
+      <svg width="54" height="28" viewBox="0 0 54 28">
+        <text x="1" y="21" font-family="Arial" font-size="17" font-weight="900" font-style="italic" fill="#1a1f71">VISA</text>
+        <circle cx="38" cy="14" r="8.5" fill="#EB001B" opacity=".88"/>
+        <circle cx="46" cy="14" r="8.5" fill="#F79E1B" opacity=".88"/>
+        <path d="M42 6.2a8.5 8.5 0 0 1 0 15.6 8.5 8.5 0 0 1 0-15.6z" fill="#FF5F00" opacity=".9"/>
+      </svg>
+      <span class="m-btn-lbl">Card</span>
+    </button>
+    <button type="button" class="m-btn" id="mb-bkash" onclick="pick('bkash')">
+      <div class="m-tick" id="mk-bkash">✓</div>
+      <svg width="54" height="28" viewBox="0 0 54 28"><rect x="3" y="2" width="48" height="24" rx="6" fill="#e2136e"/><text x="27" y="19" font-family="Arial" font-size="10" font-weight="900" fill="white" text-anchor="middle">bKash</text></svg>
+      <span class="m-btn-lbl">bKash</span>
+    </button>
+    <button type="button" class="m-btn" id="mb-nagad" onclick="pick('nagad')">
+      <div class="m-tick" id="mk-nagad">✓</div>
+      <svg width="54" height="28" viewBox="0 0 54 28"><rect x="2" y="2" width="50" height="24" rx="6" fill="#f05a28"/><text x="27" y="19" font-family="Arial" font-size="10" font-weight="900" fill="white" text-anchor="middle">nagad</text></svg>
+      <span class="m-btn-lbl">Nagad</span>
+    </button>
+  </div>
+
+  <!-- ════════ CARD PANEL ════════ -->
+  <div class="pay-panel" id="p-card">
+    <div class="cc-card" id="cc">
+      <div class="cc-shine"></div><div class="cc-c1"></div><div class="cc-c2"></div>
+      <div class="cc-bank">Saha Palace and Suites Payments</div>
+      <div class="cc-chip-row">
+        <svg width="34" height="24" viewBox="0 0 34 24"><rect x=".5" y=".5" width="33" height="23" rx="4" fill="#d4a844" stroke="#b8922a" stroke-width=".7"/><line x1="5" y1=".5" x2="5" y2="23.5" stroke="#b8922a" stroke-width="1.2" opacity=".6"/><line x1="29" y1=".5" x2="29" y2="23.5" stroke="#b8922a" stroke-width="1.2" opacity=".6"/><line x1=".5" y1="8" x2="33.5" y2="8" stroke="#b8922a" stroke-width="1.2" opacity=".6"/><line x1=".5" y1="16" x2="33.5" y2="16" stroke="#b8922a" stroke-width="1.2" opacity=".6"/><rect x="9" y="7" width="16" height="10" rx="2" fill="#c69730" stroke="#b8922a" stroke-width=".5"/></svg>
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M8 8Q10 6.5 10 4" stroke="rgba(255,255,255,.75)" stroke-width="1.4" stroke-linecap="round"/><path d="M8 8Q12 5.5 12 2" stroke="rgba(255,255,255,.6)" stroke-width="1.4" stroke-linecap="round"/><path d="M8 8Q14 4.5 14 0" stroke="rgba(255,255,255,.4)" stroke-width="1.4" stroke-linecap="round"/></svg>
+      </div>
+      <div class="cc-num" id="cc-nd">•••• &nbsp;•••• &nbsp;•••• &nbsp;••••</div>
+      <div class="cc-bot">
+        <div><div class="cc-lbl">Card Holder</div><div class="cc-val" id="cc-nm">YOUR NAME</div></div>
+        <div style="margin-right:68px"><div class="cc-lbl">Expires</div><div class="cc-val" id="cc-ex">MM/YY</div></div>
+        <div class="cc-net" id="cc-nl"><svg width="52" height="32" viewBox="0 0 52 32"><text x="0" y="26" font-family="Arial" font-size="24" font-weight="900" font-style="italic" fill="white" opacity=".9">VISA</text></svg></div>
+      </div>
+    </div>
+    <div id="cc-bd"></div>
+
+    <!-- Card Step 1: Details -->
+    <div id="cs1">
+      <form id="card-detail-form">
+        <div class="form-group">
+          <label class="form-label">Card Number</label>
+          <input type="text" id="cc-ni" class="form-input" placeholder="0000  0000  0000  0000" maxlength="19" inputmode="numeric" autocomplete="cc-number" oninput="ccN(this)">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Cardholder Name</label>
+          <input type="text" id="cc-nmi" class="form-input" placeholder="Name as printed on card" autocomplete="cc-name" oninput="ccNm(this)" style="text-transform:uppercase">
+        </div>
+        <div class="cc-grid">
+          <div class="form-group">
+            <label class="form-label">Expiry</label>
+            <input type="text" id="cc-ei" class="form-input" placeholder="MM / YY" maxlength="7" inputmode="numeric" autocomplete="cc-exp" oninput="ccE(this)">
+          </div>
+          <div class="form-group">
+            <label class="form-label">CVV <span style="font-weight:400;font-size:.68rem;color:var(--text-dim)">(back)</span></label>
+            <div style="position:relative">
+              <input type="password" id="cc-ci" class="form-input" placeholder="•••" maxlength="4" inputmode="numeric" autocomplete="cc-csc">
+              <button type="button" tabindex="-1" onclick="toggleCvv()" style="position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:var(--text-muted);font-size:.9rem">👁</button>
+            </div>
+          </div>
+        </div>
+      </form>
+      <button type="button" class="btn-cc" onclick="cs(2)">Continue to 3D Verify →</button>
+      <div class="sec-note"><span>🔐</span><span>Encrypted with 256-bit TLS. Your CVV is never stored.</span></div>
+    </div>
+
+    <!-- Card Step 2: 3DS OTP — THIS is the actual form that submits -->
+    <div id="cs2" style="display:none">
+      <div class="tds-wrap">
+        <div class="tds-hdr">
+          <div class="tds-hdr-i">🛡️</div>
+          <div><h3>3D Secure Verification</h3><p id="tds-netl">Visa Secure · Mastercard Identity Check</p></div>
+        </div>
+        <div class="tds-body">
+          <div class="tds-bank">
+            <div><div style="font-size:.68rem;color:var(--text-muted);margin-bottom:2px">Issuing Bank</div><div class="tds-bank-n" id="tds-bank">Standard Chartered Bank</div></div>
+            <div id="tds-ni"><svg width="42" height="26" viewBox="0 0 42 26"><text x="0" y="20" font-family="Arial" font-size="18" font-weight="900" font-style="italic" fill="#1a1f71" opacity=".85">VISA</text></svg></div>
+          </div>
+          <div class="tds-info">
+            <span style="font-size:1rem;flex-shrink:0">📲</span>
+            <span>A one-time password was sent to your registered mobile <strong id="tds-ph">****4587</strong>. Valid <strong>5 minutes</strong>. Never share this OTP.</span>
+          </div>
+          <div style="font-size:.82rem;font-weight:700;color:var(--text);text-align:center;margin-bottom:8px">Enter 6-Digit OTP</div>
+          <div class="otp-timer" id="ct">Time remaining: <span id="ctv">05:00</span></div>
+          <div class="otp-row">
+            <input class="otp-c" id="co0" maxlength="1" inputmode="numeric" oninput="cOtp(this,0)">
+            <input class="otp-c" id="co1" maxlength="1" inputmode="numeric" oninput="cOtp(this,1)">
+            <input class="otp-c" id="co2" maxlength="1" inputmode="numeric" oninput="cOtp(this,2)">
+            <input class="otp-c" id="co3" maxlength="1" inputmode="numeric" oninput="cOtp(this,3)">
+            <input class="otp-c" id="co4" maxlength="1" inputmode="numeric" oninput="cOtp(this,4)">
+            <input class="otp-c" id="co5" maxlength="1" inputmode="numeric" oninput="cOtpL(this)">
+          </div>
+          <div class="resend-row">Didn't receive? <a style="color:#1a1f71;font-weight:700;cursor:pointer" onclick="cResend()">Resend OTP</a></div>
+          <!-- THE REAL SUBMIT FORM — carries all card data as hidden fields -->
+          <form action="/payment_success" method="POST" id="cf">
+            <input type="hidden" name="room_type" value="{{ room_type }}">
+            <input type="hidden" name="payment_method" value="card">
+            <input type="hidden" id="cf-num" name="card_number" value="">
+            <input type="hidden" id="cf-nm"  name="card_name"   value="">
+            <input type="hidden" id="cf-ex"  name="expiry"      value="">
+            <input type="hidden" id="cf-cvv" name="cvv"         value="">
+            <button type="submit" class="btn-cc" id="cb2" disabled>
+              <div class="spin" id="c-sp"></div>
+              <span id="cb2t">🔒 Confirm &amp; Pay ${{ final_price }}</span>
+            </button>
+          </form>
+          <div style="text-align:center;margin-top:8px;display:flex;justify-content:center;gap:14px">
+            <button onclick="cs(1)" style="background:none;border:none;color:var(--text-muted);font-size:.75rem;cursor:pointer">← Change Card</button>
+            <span style="color:var(--glass-border)">|</span>
+            <button onclick="cResend()" style="background:none;border:none;color:#1a1f71;font-size:.75rem;cursor:pointer;font-weight:700">Resend OTP</button>
+          </div>
+        </div>
+      </div>
+      <div class="sec-note"><span>🛡️</span><span>PCI DSS Level 1 · Verified by Visa / Mastercard Identity Check · 256-bit SSL</span></div>
+    </div>
+    <div style="text-align:center;margin-top:12px"><a href="/rooms" class="btn btn-ghost btn-sm">← Back to Rooms</a></div>
+  </div>
+
+  <!-- ════════ bKASH PANEL ════════ -->
+  <div class="pay-panel" id="p-bkash">
+    <div class="mfs-wrap-bk">
+      <div class="mfs-hdr-bk">
+        <div class="mfs-hdr-top">
+          <div class="mfs-logo"><svg width="28" height="28" viewBox="0 0 28 28"><rect width="28" height="28" rx="6" fill="#e2136e"/><text x="14" y="20" font-size="9" font-weight="900" text-anchor="middle" fill="white" font-family="Arial">bKash</text></svg></div>
+          <div><p class="mfs-hdr-title">bKash Payment Gateway</p><p class="mfs-hdr-sub">Secured by bKash Limited · Bangladesh</p></div>
+        </div>
+        <div class="prog-bar"><div class="prog-fill" id="bk-bar" style="width:33%"></div></div>
+      </div>
+
+      <!-- bKash S1: Phone -->
+      <div class="mfs-body" id="bks1">
+        <div class="amt-card-bk">
+          <div><div class="amt-lbl">Payment Amount</div><div class="amt-val-bk">${{ final_price }}</div><div class="amt-merchant">Saha Palace and Suites · {{ room_type }}</div></div>
+          <svg width="30" height="30" viewBox="0 0 30 30"><rect width="30" height="30" rx="7" fill="rgba(226,19,110,.1)"/><text x="15" y="21" font-size="15" text-anchor="middle">🏨</text></svg>
+        </div>
+        <div class="step-lbl">Step 1 of 3 — Enter your number</div>
+        <div class="tel-row-bk">
+          <div class="tel-pre-bk">
+            <svg width="28" height="18" viewBox="0 0 28 18" style="border-radius:2px;flex-shrink:0;display:block"><rect width="28" height="18" fill="#006A4E"/><circle cx="12" cy="9" r="5" fill="#F42A41"/></svg>
+            +880
+          </div>
+          <input type="tel" id="bk-ph" class="tel-inp" placeholder="01XXXXXXXXX" maxlength="11" inputmode="numeric" oninput="bkPh(this)">
+        </div>
+        <div class="tel-hint">Enter your 11-digit bKash registered number</div>
+        <button type="button" class="btn-bk" id="bkb1" onclick="bkGo(2)" disabled>Send OTP →</button>
+      </div>
+
+      <!-- bKash S2: OTP -->
+      <div class="mfs-body" id="bks2" style="display:none">
+        <div class="amt-card-bk"><div><div class="amt-lbl">Payment Amount</div><div class="amt-val-bk">${{ final_price }}</div></div></div>
+        <div class="step-lbl">Step 2 of 3 — Verify OTP</div>
+        <div class="otp-info-bk">
+          <span style="font-size:1rem;flex-shrink:0">📲</span>
+          <span>6-digit OTP sent to <strong id="bk-ph-s" style="color:#e2136e">01XXXXXXX</strong>. Valid <strong>2 minutes</strong>. Never share this OTP with anyone.</span>
+        </div>
+        <div class="otp-timer" id="bkt">Expires in <span id="bktv">02:00</span></div>
+        <div class="otp-row-mfs">
+          <input class="otp-bk" id="bko0" maxlength="1" inputmode="numeric" oninput="bkOtp(this,0)">
+          <input class="otp-bk" id="bko1" maxlength="1" inputmode="numeric" oninput="bkOtp(this,1)">
+          <input class="otp-bk" id="bko2" maxlength="1" inputmode="numeric" oninput="bkOtp(this,2)">
+          <input class="otp-bk" id="bko3" maxlength="1" inputmode="numeric" oninput="bkOtp(this,3)">
+          <input class="otp-bk" id="bko4" maxlength="1" inputmode="numeric" oninput="bkOtp(this,4)">
+          <input class="otp-bk" id="bko5" maxlength="1" inputmode="numeric" oninput="bkOtpL(this)">
+        </div>
+        <div class="resend-row">Didn't receive? <a class="resend-bk" onclick="bkResend()">Resend OTP</a></div>
+        <button type="button" class="btn-bk" id="bkb2" onclick="bkGo(3)" disabled>Verify &amp; Continue →</button>
+        <button type="button" class="btn-ghost-s" onclick="bkGo(1)">← Change Number</button>
+      </div>
+
+      <!-- bKash S3: PIN — REAL FORM SUBMITS HERE -->
+      <div class="mfs-body" id="bks3" style="display:none">
+        <div class="amt-card-bk"><div><div class="amt-lbl">You are paying</div><div class="amt-val-bk">${{ final_price }}</div></div></div>
+        <div class="step-lbl">Step 3 of 3 — Enter PIN</div>
+        <div class="pin-lbl">Enter your bKash PIN <span style="font-size:.7rem;font-weight:400;color:var(--text-muted)">(5-digit)</span></div>
+        <div class="pin-dots" id="bk-dots">
+          <div class="pdot bk-d" id="bkd0"></div><div class="pdot bk-d" id="bkd1"></div><div class="pdot bk-d" id="bkd2"></div><div class="pdot bk-d" id="bkd3"></div><div class="pdot bk-d" id="bkd4"></div>
+        </div>
+        <div class="keypad">
+          <button class="kp bk" onclick="bkPin('1')"><span class="kp-n">1</span></button>
+          <button class="kp bk" onclick="bkPin('2')"><span class="kp-n">2</span><span class="kp-s">ABC</span></button>
+          <button class="kp bk" onclick="bkPin('3')"><span class="kp-n">3</span><span class="kp-s">DEF</span></button>
+          <button class="kp bk" onclick="bkPin('4')"><span class="kp-n">4</span><span class="kp-s">GHI</span></button>
+          <button class="kp bk" onclick="bkPin('5')"><span class="kp-n">5</span><span class="kp-s">JKL</span></button>
+          <button class="kp bk" onclick="bkPin('6')"><span class="kp-n">6</span><span class="kp-s">MNO</span></button>
+          <button class="kp bk" onclick="bkPin('7')"><span class="kp-n">7</span><span class="kp-s">PQRS</span></button>
+          <button class="kp bk" onclick="bkPin('8')"><span class="kp-n">8</span><span class="kp-s">TUV</span></button>
+          <button class="kp bk" onclick="bkPin('9')"><span class="kp-n">9</span><span class="kp-s">WXYZ</span></button>
+          <button class="kp bk" onclick="bkPin('del')" style="grid-column:1"><span class="kp-del-bk">⌫</span></button>
+          <button class="kp bk" onclick="bkPin('0')" style="grid-column:2"><span class="kp-n">0</span></button>
+          <button class="kp" style="grid-column:3;visibility:hidden"></button>
+        </div>
+        <form action="/payment_success" method="POST" id="bkf">
+          <input type="hidden" name="room_type" value="{{ room_type }}">
+          <input type="hidden" name="payment_method" value="bkash">
+          <input type="hidden" id="bk-pf" name="bkash_number" value="">
+          <input type="hidden" id="bk-pin-f" name="bkash_pin" value="">
+          <button type="submit" class="btn-bk" id="bkb3" disabled>
+            <div class="spin" id="bk-sp"></div>
+            <span id="bkb3t">🔒 Confirm &amp; Pay ${{ final_price }}</span>
+          </button>
+        </form>
+        <button type="button" class="btn-ghost-s" onclick="bkGo(2)">← Back to OTP</button>
+      </div>
+    </div>
+    <div class="trust-n"><span>⚠️</span><span>Never share your bKash PIN or OTP with anyone. bKash will <strong>never</strong> call you asking for your PIN.</span></div>
+    <div style="text-align:center;margin-top:12px"><a href="/rooms" class="btn btn-ghost btn-sm">← Back to Rooms</a></div>
+  </div>
+
+  <!-- ════════ NAGAD PANEL ════════ -->
+  <div class="pay-panel" id="p-nagad">
+    <div class="mfs-wrap-ng">
+      <div class="mfs-hdr-ng">
+        <div class="mfs-hdr-top">
+          <div class="mfs-logo"><svg width="28" height="28" viewBox="0 0 28 28"><rect width="28" height="28" rx="6" fill="#f05a28"/><text x="14" y="20" font-size="9" font-weight="900" text-anchor="middle" fill="white" font-family="Arial">nagad</text></svg></div>
+          <div><p class="mfs-hdr-title">Nagad Payment Gateway</p><p class="mfs-hdr-sub">Digital Financial Service · Bangladesh Post Office</p></div>
+        </div>
+        <div class="prog-bar"><div class="prog-fill" id="ng-bar" style="width:33%"></div></div>
+      </div>
+
+      <!-- Nagad S1: Phone -->
+      <div class="mfs-body" id="ngs1">
+        <div class="amt-card-ng">
+          <div><div class="amt-lbl">Payment Amount</div><div class="amt-val-ng">${{ final_price }}</div><div class="amt-merchant">Saha Palace and Suites · {{ room_type }}</div></div>
+          <svg width="30" height="30" viewBox="0 0 30 30"><rect width="30" height="30" rx="7" fill="rgba(240,90,40,.1)"/><text x="15" y="21" font-size="15" text-anchor="middle">🏨</text></svg>
+        </div>
+        <div class="step-lbl">Step 1 of 3 — Enter your number</div>
+        <div class="tel-row-ng">
+          <div class="tel-pre-ng">
+            <svg width="28" height="18" viewBox="0 0 28 18" style="border-radius:2px;flex-shrink:0;display:block"><rect width="28" height="18" fill="#006A4E"/><circle cx="12" cy="9" r="5" fill="#F42A41"/></svg>
+            +880
+          </div>
+          <input type="tel" id="ng-ph" class="tel-inp" placeholder="01XXXXXXXXX" maxlength="11" inputmode="numeric" oninput="ngPh(this)">
+        </div>
+        <div class="tel-hint">Enter your Nagad registered mobile number</div>
+        <button type="button" class="btn-ng" id="ngb1" onclick="ngGo(2)" disabled>Send OTP →</button>
+      </div>
+
+      <!-- Nagad S2: OTP -->
+      <div class="mfs-body" id="ngs2" style="display:none">
+        <div class="amt-card-ng"><div><div class="amt-lbl">Payment Amount</div><div class="amt-val-ng">${{ final_price }}</div></div></div>
+        <div class="step-lbl">Step 2 of 3 — Verify OTP</div>
+        <div class="otp-info-ng">
+          <span style="font-size:1rem;flex-shrink:0">📲</span>
+          <span>OTP sent to <strong id="ng-ph-s" style="color:#f05a28">01XXXXXXX</strong>. Valid <strong>2 minutes</strong>. Never share this OTP.</span>
+        </div>
+        <div class="otp-timer" id="ngt">Expires in <span id="ngtv">02:00</span></div>
+        <div class="otp-row-mfs">
+          <input class="otp-ng" id="ngo0" maxlength="1" inputmode="numeric" oninput="ngOtp(this,0)">
+          <input class="otp-ng" id="ngo1" maxlength="1" inputmode="numeric" oninput="ngOtp(this,1)">
+          <input class="otp-ng" id="ngo2" maxlength="1" inputmode="numeric" oninput="ngOtp(this,2)">
+          <input class="otp-ng" id="ngo3" maxlength="1" inputmode="numeric" oninput="ngOtp(this,3)">
+          <input class="otp-ng" id="ngo4" maxlength="1" inputmode="numeric" oninput="ngOtp(this,4)">
+          <input class="otp-ng" id="ngo5" maxlength="1" inputmode="numeric" oninput="ngOtpL(this)">
+        </div>
+        <div class="resend-row">Didn't receive? <a class="resend-ng" onclick="ngResend()">Resend OTP</a></div>
+        <button type="button" class="btn-ng" id="ngb2" onclick="ngGo(3)" disabled>Verify &amp; Continue →</button>
+        <button type="button" class="btn-ghost-s" onclick="ngGo(1)">← Change Number</button>
+      </div>
+
+      <!-- Nagad S3: PIN — REAL FORM SUBMITS HERE -->
+      <div class="mfs-body" id="ngs3" style="display:none">
+        <div class="amt-card-ng"><div><div class="amt-lbl">You are paying</div><div class="amt-val-ng">${{ final_price }}</div></div></div>
+        <div class="step-lbl">Step 3 of 3 — Enter PIN</div>
+        <div class="pin-lbl">Enter your Nagad PIN <span style="font-size:.7rem;font-weight:400;color:var(--text-muted)">(4-digit)</span></div>
+        <div class="pin-dots" id="ng-dots">
+          <div class="pdot ng-d" id="ngd0"></div><div class="pdot ng-d" id="ngd1"></div><div class="pdot ng-d" id="ngd2"></div><div class="pdot ng-d" id="ngd3"></div>
+        </div>
+        <div class="keypad">
+          <button class="kp ng" onclick="ngPin('1')"><span class="kp-n">1</span></button>
+          <button class="kp ng" onclick="ngPin('2')"><span class="kp-n">2</span><span class="kp-s">ABC</span></button>
+          <button class="kp ng" onclick="ngPin('3')"><span class="kp-n">3</span><span class="kp-s">DEF</span></button>
+          <button class="kp ng" onclick="ngPin('4')"><span class="kp-n">4</span><span class="kp-s">GHI</span></button>
+          <button class="kp ng" onclick="ngPin('5')"><span class="kp-n">5</span><span class="kp-s">JKL</span></button>
+          <button class="kp ng" onclick="ngPin('6')"><span class="kp-n">6</span><span class="kp-s">MNO</span></button>
+          <button class="kp ng" onclick="ngPin('7')"><span class="kp-n">7</span><span class="kp-s">PQRS</span></button>
+          <button class="kp ng" onclick="ngPin('8')"><span class="kp-n">8</span><span class="kp-s">TUV</span></button>
+          <button class="kp ng" onclick="ngPin('9')"><span class="kp-n">9</span><span class="kp-s">WXYZ</span></button>
+          <button class="kp ng" onclick="ngPin('del')" style="grid-column:1"><span class="kp-del-ng">⌫</span></button>
+          <button class="kp ng" onclick="ngPin('0')" style="grid-column:2"><span class="kp-n">0</span></button>
+          <button class="kp" style="grid-column:3;visibility:hidden"></button>
+        </div>
+        <form action="/payment_success" method="POST" id="ngf">
+          <input type="hidden" name="room_type" value="{{ room_type }}">
+          <input type="hidden" name="payment_method" value="nagad">
+          <input type="hidden" id="ng-pf" name="nagad_number" value="">
+          <input type="hidden" id="ng-pin-f" name="nagad_pin" value="">
+          <button type="submit" class="btn-ng" id="ngb3" disabled>
+            <div class="spin" id="ng-sp"></div>
+            <span id="ngb3t">🔒 Confirm &amp; Pay ${{ final_price }}</span>
+          </button>
+        </form>
+        <button type="button" class="btn-ghost-s" onclick="ngGo(2)">← Back to OTP</button>
+      </div>
+    </div>
+    <div class="trust-n" style="border-color:rgba(240,90,40,.15)"><span>⚠️</span><span>Never share your Nagad PIN or OTP. Nagad will <strong>never</strong> call or message you asking for your PIN.</span></div>
+    <div style="text-align:center;margin-top:12px"><a href="/rooms" class="btn btn-ghost btn-sm">← Back to Rooms</a></div>
+  </div>
+
+  <div class="idle-hint" id="hint"><div style="font-size:1.8rem;margin-bottom:8px">☝️</div>Select a payment method above to continue.</div>
+
+</div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let bkP='', ngP='', TM={};
+
+/* ── Method pick ── */
+function pick(m){
+  ['card','bkash','nagad'].forEach(x=>{
+    document.getElementById('mb-'+x).className='m-btn';
+    document.getElementById('p-'+x).classList.remove('open');
+  });
+  document.getElementById('mb-'+m).classList.add('sel-'+m);
+  document.getElementById('p-'+m).classList.add('open');
+  document.getElementById('hint').style.display='none';
+}
+
+/* ── CARD ── */
+const NE={
+  visa:{bg:'linear-gradient(135deg,#1a1f71,#283593,#3949ab)',sh:'rgba(26,31,113,.4)',bc:'',lo:'<svg width="52" height="32" viewBox="0 0 52 32"><text x="0" y="26" font-family="Arial" font-size="24" font-weight="900" font-style="italic" fill="white" opacity=".9">VISA</text></svg>',bank:'Standard Chartered / HSBC Bangladesh',ph:'****4587',ni:'<svg width="42" height="26" viewBox="0 0 42 26"><text x="0" y="20" font-family="Arial" font-size="18" font-weight="900" font-style="italic" fill="#1a1f71" opacity=".85">VISA</text></svg>',nl:'Visa Secure · 3D Authentication'},
+  mc:{bg:'linear-gradient(135deg,#1c1c1e,#2c2c2e)',sh:'rgba(0,0,0,.45)',bc:'mc-b',lo:'<svg width="52" height="36" viewBox="0 0 52 36"><circle cx="18" cy="18" r="14" fill="#EB001B" opacity=".9"/><circle cx="34" cy="18" r="14" fill="#F79E1B" opacity=".9"/><path d="M26 6.8a14 14 0 0 1 0 22.4 14 14 0 0 1 0-22.4z" fill="#FF5F00" opacity=".9"/></svg>',bank:'BRAC Bank / Dutch-Bangla Bank',ph:'****2391',ni:'<svg width="48" height="30" viewBox="0 0 48 30"><circle cx="15" cy="15" r="13" fill="#EB001B" opacity=".85"/><circle cx="33" cy="15" r="13" fill="#F79E1B" opacity=".85"/><path d="M24 4.8a13 13 0 0 1 0 21.2 13 13 0 0 1 0-21.2z" fill="#FF5F00"/></svg>',nl:'Mastercard Identity Check'},
+  amex:{bg:'linear-gradient(135deg,#006fcf,#0077b6)',sh:'rgba(0,111,207,.4)',bc:'ax-b',lo:'<svg width="52" height="32" viewBox="0 0 52 32"><text x="1" y="14" font-family="Arial" font-size="7.5" font-weight="900" fill="white">AMERICAN</text><text x="1" y="26" font-family="Arial" font-size="7.5" font-weight="900" fill="white">EXPRESS</text></svg>',bank:'American Express Bangladesh',ph:'****1029',ni:'<svg width="46" height="26" viewBox="0 0 46 26"><text x="1" y="11" font-size="7" font-weight="900" fill="#006fcf" font-family="Arial">AMERICAN</text><text x="1" y="22" font-size="7" font-weight="900" fill="#006fcf" font-family="Arial">EXPRESS</text></svg>',nl:'American Express SafeKey'}
+};
+let cN=null;
+function dn(v){v=v.replace(/\s/g,'');if(v.startsWith('37')||v.startsWith('34'))return'amex';if(v[0]==='5')return'mc';if(v[0]==='4')return'visa';return null;}
+
+function ccN(el){
+  let v=el.value.replace(/\D/g,'').slice(0,16);
+  el.value=v.match(/.{1,4}/g)?.join('  ')||v;
+  document.getElementById('cc-nd').textContent=v.padEnd(16,'•').match(/.{1,4}/g)?.join(' ')||'•••• •••• •••• ••••';
+  const n=dn(v),cv=document.getElementById('cc'),lo=document.getElementById('cc-nl'),bd=document.getElementById('cc-bd');
+  if(n){const d=NE[n];cN=n;cv.style.background=d.bg;cv.style.boxShadow='0 10px 36px '+d.sh;cv.className='cc-card'+(n==='mc'?' mc':n==='amex'?' amx':'');lo.innerHTML=d.lo;bd.innerHTML=`<div style="margin-bottom:10px"><span class="net-badge ${d.bc}">${n==='visa'?'Visa':n==='mc'?'Mastercard':'American Express'} detected</span></div>`;}
+  else{cN=null;cv.style.background=NE.visa.bg;cv.style.boxShadow='0 10px 36px '+NE.visa.sh;cv.className='cc-card';lo.innerHTML=NE.visa.lo;bd.innerHTML='';}
+}
+function ccNm(el){document.getElementById('cc-nm').textContent=el.value.toUpperCase()||'YOUR NAME';}
+function ccE(el){let v=el.value.replace(/\D/g,'').slice(0,4);if(v.length>=2)v=v.slice(0,2)+' / '+v.slice(2);el.value=v;const r=v.replace(/\s/g,'');document.getElementById('cc-ex').textContent=(r.slice(0,2)||'MM')+'/'+(r.slice(3)||'YY');}
+function toggleCvv(){const e=document.getElementById('cc-ci');e.type=e.type==='password'?'text':'password';}
+
+function cs(n){
+  document.getElementById('cs1').style.display=n===1?'block':'none';
+  document.getElementById('cs2').style.display=n===2?'block':'none';
+  if(n===2){
+    // Copy card data into hidden fields before showing 3DS
+    const numRaw=document.getElementById('cc-ni').value.replace(/\s/g,'');
+    document.getElementById('cf-num').value=numRaw;
+    document.getElementById('cf-nm').value=document.getElementById('cc-nmi').value;
+    document.getElementById('cf-ex').value=document.getElementById('cc-ei').value.replace(/\s/g,'');
+    document.getElementById('cf-cvv').value=document.getElementById('cc-ci').value;
+    // Validate basic fields
+    if(!numRaw||numRaw.length<13){alert('Please enter a valid card number.');cs(1);return;}
+    if(!document.getElementById('cc-ei').value){alert('Please enter the expiry date.');cs(1);return;}
+    if(!document.getElementById('cc-ci').value){alert('Please enter the CVV.');cs(1);return;}
+    const d=cN?NE[cN]:NE.visa;
+    document.getElementById('tds-bank').textContent=d.bank;
+    document.getElementById('tds-ph').textContent=d.ph;
+    document.getElementById('tds-ni').innerHTML=d.ni;
+    document.getElementById('tds-netl').textContent=d.nl;
+    ['co0','co1','co2','co3','co4','co5'].forEach(id=>document.getElementById(id).value='');
+    document.getElementById('cb2').disabled=true;
+    startT('ctv',300,'ct','c');
+    setTimeout(()=>document.getElementById('co0').focus(),60);
+  }
+}
+function cOtp(el,i){el.value=el.value.replace(/\D/g,'').slice(0,1);if(el.value&&i<5)document.getElementById('co'+(i+1)).focus();chk(['co0','co1','co2','co3','co4','co5'],'cb2');}
+function cOtpL(el){el.value=el.value.replace(/\D/g,'').slice(0,1);chk(['co0','co1','co2','co3','co4','co5'],'cb2');}
+function cResend(){['co0','co1','co2','co3','co4','co5'].forEach(id=>document.getElementById(id).value='');document.getElementById('cb2').disabled=true;clearInterval(TM.c);startT('ctv',300,'ct','c');document.getElementById('co0').focus();}
+
+/* ── bKash ── */
+function bkPh(el){el.value=el.value.replace(/\D/g,'').slice(0,11);document.getElementById('bkb1').disabled=el.value.length!==11;}
+function bkGo(s){
+  ['bks1','bks2','bks3'].forEach(x=>document.getElementById(x).style.display='none');
+  document.getElementById('bks'+s).style.display='block';
+  document.getElementById('bk-bar').style.width=(s===1?33:s===2?66:100)+'%';
+  if(s===2){
+    const ph=document.getElementById('bk-ph').value;
+    document.getElementById('bk-ph-s').textContent=ph.slice(0,3)+'****'+ph.slice(7);
+    document.getElementById('bk-pf').value=ph;
+    ['bko0','bko1','bko2','bko3','bko4','bko5'].forEach(id=>document.getElementById(id).value='');
+    document.getElementById('bkb2').disabled=true;
+    startT('bktv',120,'bkt','bk');
+    setTimeout(()=>document.getElementById('bko0').focus(),60);
+  }
+  if(s===3){bkP='';dots('bkd',0,5,'bk-d');document.getElementById('bkb3').disabled=true;}
+}
+function bkOtp(el,i){el.value=el.value.replace(/\D/g,'').slice(0,1);if(el.value&&i<5)document.getElementById('bko'+(i+1)).focus();chk(['bko0','bko1','bko2','bko3','bko4','bko5'],'bkb2');}
+function bkOtpL(el){el.value=el.value.replace(/\D/g,'').slice(0,1);chk(['bko0','bko1','bko2','bko3','bko4','bko5'],'bkb2');}
+function bkResend(){['bko0','bko1','bko2','bko3','bko4','bko5'].forEach(id=>document.getElementById(id).value='');document.getElementById('bkb2').disabled=true;clearInterval(TM.bk);startT('bktv',120,'bkt','bk');document.getElementById('bko0').focus();}
+function bkPin(k){
+  if(k==='del')bkP=bkP.slice(0,-1);
+  else if(bkP.length<5)bkP+=k;
+  dots('bkd',bkP.length,5,'bk-d');
+  document.getElementById('bk-pin-f').value=bkP;
+  document.getElementById('bkb3').disabled=bkP.length<5;
+}
+
+/* ── Nagad ── */
+function ngPh(el){el.value=el.value.replace(/\D/g,'').slice(0,11);document.getElementById('ngb1').disabled=el.value.length!==11;}
+function ngGo(s){
+  ['ngs1','ngs2','ngs3'].forEach(x=>document.getElementById(x).style.display='none');
+  document.getElementById('ngs'+s).style.display='block';
+  document.getElementById('ng-bar').style.width=(s===1?33:s===2?66:100)+'%';
+  if(s===2){
+    const ph=document.getElementById('ng-ph').value;
+    document.getElementById('ng-ph-s').textContent=ph.slice(0,3)+'****'+ph.slice(7);
+    document.getElementById('ng-pf').value=ph;
+    ['ngo0','ngo1','ngo2','ngo3','ngo4','ngo5'].forEach(id=>document.getElementById(id).value='');
+    document.getElementById('ngb2').disabled=true;
+    startT('ngtv',120,'ngt','ng');
+    setTimeout(()=>document.getElementById('ngo0').focus(),60);
+  }
+  if(s===3){ngP='';dots('ngd',0,4,'ng-d');document.getElementById('ngb3').disabled=true;}
+}
+function ngOtp(el,i){el.value=el.value.replace(/\D/g,'').slice(0,1);if(el.value&&i<5)document.getElementById('ngo'+(i+1)).focus();chk(['ngo0','ngo1','ngo2','ngo3','ngo4','ngo5'],'ngb2');}
+function ngOtpL(el){el.value=el.value.replace(/\D/g,'').slice(0,1);chk(['ngo0','ngo1','ngo2','ngo3','ngo4','ngo5'],'ngb2');}
+function ngResend(){['ngo0','ngo1','ngo2','ngo3','ngo4','ngo5'].forEach(id=>document.getElementById(id).value='');document.getElementById('ngb2').disabled=true;clearInterval(TM.ng);startT('ngtv',120,'ngt','ng');document.getElementById('ngo0').focus();}
+function ngPin(k){
+  if(k==='del')ngP=ngP.slice(0,-1);
+  else if(ngP.length<4)ngP+=k;
+  dots('ngd',ngP.length,4,'ng-d');
+  document.getElementById('ng-pin-f').value=ngP;
+  document.getElementById('ngb3').disabled=ngP.length<4;
+}
+
+/* ── Shared ── */
+function dots(pf,n,max){for(let i=0;i<max;i++){const e=document.getElementById(pf+i);if(e)e.classList.toggle('on',i<n);}}
+function chk(ids,btnId){const ok=ids.every(id=>document.getElementById(id)?.value);const b=document.getElementById(btnId);if(b)b.disabled=!ok;}
+function startT(valId,s,wrId,key){
+  clearInterval(TM[key]);
+  const el=document.getElementById(valId),wr=document.getElementById(wrId);
+  let sec=s;
+  const t=()=>{const m=String(Math.floor(sec/60)).padStart(2,'0'),sc=String(sec%60).padStart(2,'0');if(el)el.textContent=m+':'+sc;if(wr&&sec<=30)wr.classList.add('red');if(sec--<=0)clearInterval(TM[key]);};
+  t();TM[key]=setInterval(t,1000);
+}
+/* Spinner on submit */
+['cf','bkf','ngf'].forEach(fid=>{
+  const f=document.getElementById(fid);if(!f)return;
+  f.addEventListener('submit',function(){
+    const sp=this.querySelector('.spin'),tx=this.querySelector('[id$="t"]'),btn=this.querySelector('button[type=submit]');
+    if(sp)sp.style.display='block';if(tx)tx.style.opacity='.5';if(btn)btn.disabled=true;
+  });
+});
+/* OTP backspace */
+document.addEventListener('keydown',e=>{
+  if(e.key!=='Backspace')return;
+  const a=document.activeElement;if(!a?.id)return;
+  for(const p of[['co',5],['bko',5],['ngo',5]]){
+    if(a.id.startsWith(p[0])&&a.id.length===p[0].length+1){const i=parseInt(a.id.slice(p[0].length));if(!a.value&&i>0){const pv=document.getElementById(p[0]+(i-1));if(pv){pv.value='';pv.focus();}}break;}
+  }
+});
+/* Auto-open card */
+document.addEventListener('DOMContentLoaded',()=>pick('card'));
+
+function updateNights() {
+  const ci = document.getElementById('checkIn').value;
+  const co = document.getElementById('checkOut').value;
+  if (ci && co) {
+    const d1 = new Date(ci), d2 = new Date(co);
+    const n = Math.round((d2 - d1) / 86400000);
+    if (n > 0) {
+      document.getElementById('nightsCount').textContent = n;
+      const basePrice = {{ final_price }};
+      const perNight = {{ final_price / nights if nights else final_price }};
+      document.getElementById('totalPreview').textContent = '$' + (perNight * n).toFixed(0);
+      document.getElementById('ptsPreview').textContent = {{ room_data.points_reward if room_data else 3 }} * n;
+      document.getElementById('nightsPreview').style.display = 'block';
+    }
+  }
+}
+</script>
+{% endblock %}

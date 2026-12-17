@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}My Bookings — Saha Palace and Suites{% endblock %}
+{% block head %}
+<style>
+  .bookings-page { padding: 90px 0 60px; }
+  .booking-row {
+    background: var(--card);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius);
+    padding: 20px 24px;
+    display: grid;
+    grid-template-columns: auto 1fr auto auto;
+    align-items: center;
+    gap: 20px;
+    transition: var(--transition);
+  }
+  .booking-row:hover { border-color: var(--border); transform: translateX(3px); }
+  .room-icon {
+    width: 48px; height: 48px;
+    background: linear-gradient(135deg, rgba(201,168,76,0.15), rgba(124,92,191,0.15));
+    border-radius: var(--radius-sm);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.4rem;
+    flex-shrink: 0;
+  }
+  @media (max-width: 600px) {
+    .booking-row { grid-template-columns: auto 1fr; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="bookings-page">
+  <div class="container-md">
+    
+    <div class="page-header">
+      <h1>My <span style="color:var(--gold);">Bookings</span></h1>
+      <p>Your complete reservation history</p>
+    </div>
+
+    {% if bookings %}
+    
+    <!-- Summary -->
+    <div style="display:flex; gap:16px; flex-wrap:wrap; margin-bottom:28px;">
+      <div class="stat-card" style="flex:1; min-width:160px;">
+        <div class="stat-icon stat-icon-accent">🛏️</div>
+        <div>
+          <div class="stat-value">{{ bookings|length }}</div>
+          <div class="stat-label">Total Bookings</div>
+        </div>
+      </div>
+      <div class="stat-card" style="flex:1; min-width:160px;">
+        <div class="stat-icon stat-icon-gold">💰</div>
+        <div>
+          <div class="stat-value text-gold">${{ "%.0f"|format(total_spent) }}</div>
+          <div class="stat-label">Total Spent</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bookings List -->
+    <div style="display:flex; flex-direction:column; gap:12px;">
+      {% for b in bookings %}
+      {% set icons = {'Standard Room': '🛏️', 'Deluxe Room': '🌟', 'Suite': '👑'} %}
+      <div class="booking-row fade-in">
+        <div class="room-icon">{{ icons.get(b.room_type, '🏨') }}</div>
+        <div>
+          <div style="font-weight:600; margin-bottom:4px;">{{ b.room_type }}</div>
+          <div class="text-xs text-muted">{{ b.created_at.strftime('%B %d, %Y at %I:%M %p') }}</div>
+          <div class="text-xs text-dim mt-1">Ref: {{ b.booking_ref }}</div>
+        </div>
+        <div>
+          {% set pm_labels = {'card': '💳 Card', 'bkash': '📱 bKash', 'nagad': '💚 Nagad'} %}
+          <span class="badge badge-accent">{{ pm_labels.get(b.payment_method, b.payment_method) }}</span>
+        </div>
+        <div style="text-align:right;">
+          <div class="text-gold fw-600" style="font-size:1.1rem;">${{ "%.0f"|format(b.price_paid) }}</div>
+          <span class="badge badge-success" style="margin-top:6px;">Confirmed ✓</span>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    
+    {% else %}
+    <div class="empty-state">
+      <div class="empty-icon">🛎️</div>
+      <h3>No bookings yet</h3>
+      <p>Your reservation history will appear here once you book a room.</p>
+      <a href="/rooms" class="btn btn-gold mt-3">Explore Rooms</a>
+    </div>
+    {% endif %}
+
+    <div style="text-align:center; margin-top:32px;">
+      <a href="/rooms" class="btn btn-outline">Browse Rooms →</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

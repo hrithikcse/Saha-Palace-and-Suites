@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+{% block title %}Leave a Review — Saha Palace and Suites{% endblock %}
+{% block head %}
+<style>
+  .feedback-page { padding: 90px 0 60px; }
+  .feedback-wrap { max-width: 560px; margin: 0 auto; }
+  .feedback-card {
+    background: var(--card);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius-lg);
+    padding: 40px;
+    animation: fadeIn 0.5s ease;
+  }
+  .star-wrapper { display: flex; justify-content: center; gap: 6px; margin: 16px 0; }
+  .star-btn {
+    font-size: 2.2rem;
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: var(--border);
+    transition: var(--transition);
+    padding: 4px;
+    transform-origin: center;
+  }
+  .star-btn.active, .star-btn.hovered { color: var(--gold); transform: scale(1.15); }
+  .rating-label { text-align: center; color: var(--text-muted); font-size: 0.875rem; min-height: 20px; margin-top: 8px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="feedback-page">
+  <div class="feedback-wrap">
+    <div style="text-align:center; margin-bottom:28px;">
+      <h1 class="font-serif" style="font-size:1.8rem;">Share Your <span style="color:var(--gold);">Experience</span></h1>
+      <p class="text-muted">Your feedback helps us serve you better</p>
+    </div>
+
+    <div class="feedback-card">
+      <form action="/feedback" method="POST" id="feedbackForm">
+        
+        <div class="form-group">
+          <label class="form-label">Room Type</label>
+          {% if room_type %}
+          <input type="text" name="room_type" class="form-input" value="{{ room_type }}" readonly style="opacity:0.7;">
+          {% else %}
+          <select name="room_type" class="form-input form-select" required>
+            <option value="">Select room type...</option>
+            {% for r in room_types %}
+            <option value="{{ r }}">{{ r }}</option>
+            {% endfor %}
+          </select>
+          {% endif %}
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Your Rating</label>
+          <div class="star-wrapper" id="starRow">
+            {% for i in range(1, 6) %}
+            <button type="button" class="star-btn" data-val="{{ i }}" onclick="setRating({{ i }})" onmouseover="hoverRating({{ i }})" onmouseout="unhoverRating()">★</button>
+            {% endfor %}
+          </div>
+          <div class="rating-label" id="ratingLabel">Click to rate</div>
+          <input type="hidden" name="rating" id="ratingInput" required>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Your Comments <span style="color:var(--text-dim);">(Optional)</span></label>
+          <textarea name="comment" class="form-input" placeholder="Tell us about your stay — what did you love? What could be improved?" rows="4"></textarea>
+        </div>
+
+        <button type="submit" class="btn btn-gold btn-block btn-lg" id="submitFeedback" disabled>
+          ⭐ Submit Review
+        </button>
+      </form>
+
+      <div style="text-align:center; margin-top:16px;">
+        <a href="/feedbacks" class="btn btn-ghost btn-sm">View All Reviews</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const labels = ['', 'Poor 😞', 'Fair 😐', 'Good 😊', 'Great 😃', 'Excellent! 🤩'];
+let currentRating = 0;
+
+function setRating(val) {
+  currentRating = val;
+  document.getElementById('ratingInput').value = val;
+  document.getElementById('submitFeedback').disabled = false;
+  updateStars(val, false);
+  document.getElementById('ratingLabel').textContent = labels[val];
+  document.getElementById('ratingLabel').style.color = 'var(--gold)';
+}
+
+function hoverRating(val) {
+  updateStars(val, true);
+  document.getElementById('ratingLabel').textContent = labels[val];
+}
+
+function unhoverRating() {
+  updateStars(currentRating, false);
+  document.getElementById('ratingLabel').textContent = currentRating ? labels[currentRating] : 'Click to rate';
+}
+
+function updateStars(val, isHover) {
+  document.querySelectorAll('.star-btn').forEach(btn => {
+    const bval = parseInt(btn.dataset.val);
+    btn.classList.remove('active', 'hovered');
+    if (isHover) { if (bval <= val) btn.classList.add('hovered'); }
+    else { if (bval <= currentRating) btn.classList.add('active'); }
+  });
+}
+
+document.getElementById('feedbackForm').addEventListener('submit', function(e) {
+  if (!document.getElementById('ratingInput').value) {
+    e.preventDefault();
+    document.getElementById('ratingLabel').textContent = 'Please select a rating!';
+    document.getElementById('ratingLabel').style.color = 'var(--danger)';
+  }
+});
+</script>
+{% endblock %}

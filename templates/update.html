@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Update Profile — Saha Palace and Suites{% endblock %}
+{% block head %}
+<style>
+  .update-page { padding: 90px 0 60px; min-height: 100vh; display:flex; align-items:center; justify-content:center; }
+  .update-card {
+    background: var(--card);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius-lg);
+    padding: 44px;
+    width: 100%;
+    max-width: 480px;
+    animation: fadeIn 0.5s ease;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="update-page">
+  <div class="update-card">
+    <div style="text-align:center; margin-bottom:32px;">
+      <div class="avatar avatar-lg" style="background: linear-gradient(135deg, var(--accent), var(--gold-dark)); color: white; margin: 0 auto 16px;">
+        {{ user.name[0].upper() }}
+      </div>
+      <h2 class="font-serif">Update Profile</h2>
+      <p class="text-muted text-sm">Edit your account information</p>
+    </div>
+
+    <form action="/update" method="POST">
+      <div class="form-group">
+        <label class="form-label">Full Name</label>
+        <input type="text" name="name" class="form-input" value="{{ user.name }}" required minlength="2">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Email Address</label>
+        <input type="email" name="email" class="form-input" value="{{ user.email }}" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Phone Number</label>
+        <input type="tel" name="phone" class="form-input" value="{{ user.phone }}" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label">New Password <span class="text-dim">(leave blank to keep current)</span></label>
+        <div style="position:relative;">
+          <input type="password" name="password" id="updPass" class="form-input" placeholder="Min. 6 characters" minlength="6">
+          <button type="button" onclick="document.getElementById('updPass').type = document.getElementById('updPass').type === 'password' ? 'text' : 'password'" style="position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:var(--text-muted);">👁</button>
+        </div>
+      </div>
+      <button type="submit" class="btn btn-gold btn-block btn-lg">Save Changes</button>
+    </form>
+
+    <div style="text-align:center; margin-top:20px;">
+      <a href="/dashboard" class="btn btn-ghost btn-sm">← Back to Dashboard</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

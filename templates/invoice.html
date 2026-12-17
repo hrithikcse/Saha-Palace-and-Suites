@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Invoice #{{ booking.booking_ref }} — Saha Palace and Suites</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap');
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Inter', 'Segoe UI', Arial, sans-serif;
+            background: linear-gradient(135deg, #0f0a1e 0%, #1a0a2e 50%, #0d1a3a 100%);
+            min-height: 100vh;
+            padding: 40px 20px;
+            color: #1e1b4b;
+        }
+        .invoice-wrapper { max-width: 800px; margin: 0 auto; }
+
+        .top-actions {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+        }
+        .back-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            color: rgba(255,255,255,0.7);
+            text-decoration: none;
+            font-weight: 500;
+            font-size: 14px;
+            transition: color 0.2s;
+        }
+        .back-btn:hover { color: #c084fc; }
+        .print-btn button {
+            background: linear-gradient(135deg, #7c3aed, #e84393);
+            color: white;
+            border: none;
+            padding: 11px 26px;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 4px 20px rgba(232,67,147,0.35);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .print-btn button:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 25px rgba(232,67,147,0.45);
+        }
+
+        .invoice-card {
+            background: #fff;
+            border-radius: 24px;
+            overflow: hidden;
+            box-shadow: 0 30px 80px rgba(0,0,0,0.4), 0 0 0 1px rgba(255,255,255,0.05);
+        }
+
+        /* ── Header ── */
+        .invoice-header {
+            background: linear-gradient(135deg, #0f0520 0%, #2d0f6b 45%, #6b1f8a 75%, #c2185b 100%);
+            padding: 44px 52px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            position: relative;
+            overflow: hidden;
+        }
+        .invoice-header::before {
+            content: '';
+            position: absolute;
+            top: -60px; right: -60px;
+            width: 220px; height: 220px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.04);
+        }
+        .invoice-header::after {
+            content: '';
+            position: absolute;
+            bottom: -80px; left: 30%;
+            width: 300px; height: 300px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.03);
+        }
+        .hotel-brand { position: relative; z-index: 1; }
+        .hotel-star { font-size: 22px; margin-bottom: 8px; }
+        .hotel-name {
+            font-size: 26px;
+            font-weight: 900;
+            color: #fff;
+            letter-spacing: -0.5px;
+            line-height: 1.1;
+        }
+        .hotel-name span { color: #f9a8d4; }
+        .hotel-tagline {
+            color: rgba(255,255,255,0.5);
+            font-size: 12px;
+            margin-top: 6px;
+            letter-spacing: 0.5px;
+        }
+        .invoice-meta { text-align: right; position: relative; z-index: 1; }
+        .invoice-label {
+            font-size: 11px;
+            color: rgba(255,255,255,0.45);
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            font-weight: 600;
+        }
+        .invoice-number {
+            font-size: 28px;
+            font-weight: 900;
+            color: #f9a8d4;
+            margin: 6px 0 4px;
+            letter-spacing: -0.5px;
+        }
+        .invoice-date { font-size: 13px; color: rgba(255,255,255,0.6); }
+        .status-badge {
+            display: inline-block;
+            margin-top: 10px;
+            padding: 5px 16px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+        }
+        .status-confirmed { background: rgba(34,197,94,0.15); color: #4ade80; border: 1px solid rgba(34,197,94,0.35); }
+        .status-cancelled { background: rgba(239,68,68,0.15); color: #f87171; border: 1px solid rgba(239,68,68,0.35); }
+        .status-completed { background: rgba(59,130,246,0.15); color: #60a5fa; border: 1px solid rgba(59,130,246,0.35); }
+
+        /* Rainbow bar */
+        .color-bar {
+            height: 4px;
+            background: linear-gradient(90deg, #7c3aed, #c026d3, #e84393, #f97316, #eab308, #22c55e, #0ea5e9, #7c3aed);
+            background-size: 200%;
+        }
+
+        /* ── Body ── */
+        .invoice-body { padding: 44px 52px; background: #fff; }
+
+        /* Info grid */
+        .info-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0;
+            margin-bottom: 32px;
+            border: 1px solid #f0f0f5;
+            border-radius: 16px;
+            overflow: hidden;
+        }
+        .info-box {
+            padding: 24px 28px;
+        }
+        .info-box:first-child {
+            border-right: 1px solid #f0f0f5;
+        }
+        .info-box h4 {
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 2.5px;
+            color: #a855f7;
+            margin-bottom: 14px;
+            font-weight: 700;
+        }
+        .info-box .name { font-size: 17px; font-weight: 800; color: #0f0a1e; margin-bottom: 6px; }
+        .info-box p { font-size: 13.5px; color: #6b7280; line-height: 1.9; }
+
+        /* Stay dates */
+        .stay-dates {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+            margin-bottom: 32px;
+        }
+        .date-box {
+            background: linear-gradient(135deg, #faf5ff, #fdf2f8);
+            border: 1px solid #e9d5ff;
+            border-radius: 16px;
+            padding: 20px 22px;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+        .date-icon {
+            width: 46px; height: 46px;
+            border-radius: 14px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 20px; flex-shrink: 0;
+        }
+        .checkin-icon { background: linear-gradient(135deg, #6d28d9, #7c3aed); }
+        .checkout-icon { background: linear-gradient(135deg, #db2777, #e84393); }
+        .date-info label {
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: #a855f7;
+            font-weight: 700;
+            display: block;
+            margin-bottom: 5px;
+        }
+        .date-val { font-size: 15px; font-weight: 800; color: #0f0a1e; }
+        .date-sub { font-size: 12px; color: #9ca3af; margin-top: 3px; }
+
+        /* Table */
+        .table-section { margin-bottom: 28px; }
+        .table-section h4 {
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 2.5px;
+            color: #a855f7;
+            margin-bottom: 14px;
+            font-weight: 700;
+        }
+        table { width: 100%; border-collapse: separate; border-spacing: 0; }
+        thead tr {
+            background: linear-gradient(135deg, #0f0a1e, #3b1d8b);
+        }
+        thead th {
+            padding: 14px 18px;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: rgba(255,255,255,0.8);
+            text-align: left;
+        }
+        thead th:first-child { border-radius: 12px 0 0 12px; }
+        thead th:last-child { border-radius: 0 12px 12px 0; text-align: right; }
+        thead th:not(:first-child) { text-align: center; }
+        thead th:last-child { text-align: right; }
+        tbody tr { border-bottom: 1px solid #f5f5fa; }
+        tbody td { padding: 20px 18px; font-size: 14px; color: #374151; vertical-align: top; }
+        tbody td:not(:first-child) { text-align: center; }
+        tbody td:last-child { text-align: right; font-weight: 700; color: #0f0a1e; }
+        .room-name { font-weight: 800; color: #0f0a1e; font-size: 15px; margin-bottom: 4px; }
+        .room-location { color: #7c3aed; font-size: 13px; font-weight: 500; margin-bottom: 4px; }
+        .room-amenities {
+            color: #9ca3af; font-size: 12px;
+            background: #faf5ff;
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 20px;
+            margin-top: 4px;
+        }
+
+        /* Totals */
+        .totals-section {
+            display: flex;
+            justify-content: flex-end;
+            margin-bottom: 28px;
+        }
+        .totals-box {
+            width: 300px;
+            background: #faf5ff;
+            border-radius: 16px;
+            padding: 20px 24px;
+            border: 1px solid #e9d5ff;
+        }
+        .total-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 0;
+            font-size: 14px;
+            color: #6b7280;
+            border-bottom: 1px solid rgba(233,213,255,0.6);
+        }
+        .total-row:last-child { border-bottom: none; }
+        .total-row.discount { color: #16a34a; font-weight: 600; }
+        .total-row.loyalty { color: #7c3aed; font-weight: 600; }
+        .total-row.grand {
+            padding: 14px 0 0;
+            font-size: 19px;
+            font-weight: 900;
+            color: #0f0a1e;
+            margin-top: 6px;
+        }
+        .total-row.grand .amount {
+            background: linear-gradient(135deg, #7c3aed, #e84393);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            font-size: 22px;
+        }
+
+        /* Payment & Points */
+        .footer-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+            margin-bottom: 0;
+        }
+        .footer-box {
+            background: #f9fafb;
+            border-radius: 14px;
+            padding: 18px 20px;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            border: 1px solid #f0f0f5;
+        }
+        .footer-icon {
+            width: 42px; height: 42px;
+            border-radius: 12px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 18px; flex-shrink: 0;
+        }
+        .pay-icon { background: linear-gradient(135deg, #0ea5e9, #6366f1); }
+        .pts-icon { background: linear-gradient(135deg, #f59e0b, #ef4444); }
+        .footer-box-info label {
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: #9ca3af;
+            font-weight: 700;
+            display: block;
+            margin-bottom: 4px;
+        }
+        .footer-box-info .val {
+            font-size: 15px;
+            font-weight: 800;
+            color: #0f0a1e;
+        }
+
+        /* Divider */
+        .section-divider {
+            height: 1px;
+            background: linear-gradient(90deg, transparent, #e9d5ff, transparent);
+            margin: 28px 0;
+        }
+
+        /* ── Footer ── */
+        .invoice-footer {
+            background: linear-gradient(135deg, #0f0520, #1e0a3c);
+            padding: 22px 52px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: rgba(255,255,255,0.4);
+            font-size: 12px;
+        }
+        .invoice-footer .brand { color: #c084fc; font-weight: 700; }
+
+        @media print {
+            @page { margin: 8mm 10mm; size: auto; }
+            * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+            body { background: white !important; padding: 0; margin: 0; font-size: 11px; }
+            .top-actions { display: none !important; }
+            .invoice-wrapper { max-width: 100%; }
+            .invoice-card { box-shadow: none; border-radius: 0; }
+            .invoice-header { padding: 20px 36px; }
+            .hotel-name { font-size: 19px; }
+            .invoice-number { font-size: 20px; }
+            .hotel-star { font-size: 16px; margin-bottom: 4px; }
+            .invoice-body { padding: 18px 36px; }
+            .info-grid { margin-bottom: 12px; }
+            .info-box { padding: 10px 14px; }
+            .info-box .name { font-size: 13px; }
+            .info-box p { font-size: 12px; line-height: 1.6; }
+            .stay-dates { margin-bottom: 12px; gap: 10px; }
+            .date-box { padding: 10px 12px; }
+            .date-icon { width: 34px; height: 34px; font-size: 15px; }
+            .date-val { font-size: 12px; }
+            .date-sub { font-size: 11px; }
+            .table-section { margin-bottom: 10px; }
+            thead th { padding: 9px 12px; font-size: 10px; }
+            tbody td { padding: 10px 12px; font-size: 12px; }
+            .room-name { font-size: 13px; }
+            .room-amenities { font-size: 11px; }
+            .totals-section { margin-bottom: 10px; }
+            .totals-box { padding: 12px 16px; }
+            .total-row { padding: 6px 0; font-size: 12px; }
+            .total-row.grand { font-size: 15px; padding: 10px 0 0; }
+            .total-row.grand .amount { font-size: 17px; }
+            .section-divider { margin: 10px 0; }
+            .footer-grid { gap: 8px; }
+            .footer-box { padding: 10px 12px; }
+            .footer-icon { width: 34px; height: 34px; font-size: 15px; }
+            .footer-box-info .val { font-size: 13px; }
+            .invoice-footer { padding: 12px 36px; font-size: 11px; }
+            .color-bar { height: 3px; }
+        }
+    </style>
+</head>
+<body>
+<div class="invoice-wrapper">
+    <div class="top-actions">
+        <a href="/bookings" class="back-btn">← Back to Bookings</a>
+        <div class="print-btn">
+            <button onclick="printInvoice()">🖨️ Download / Print PDF</button>
+        </div>
+    </div>
+
+    <div class="invoice-card">
+        <!-- Header -->
+        <div class="invoice-header">
+            <div class="hotel-brand">
+                <div class="hotel-star">✦</div>
+                <div class="hotel-name">Saha <span>Palace</span> & Suites</div>
+                <div class="hotel-tagline">Bangladesh's Premier Luxury Hotel Chain</div>
+            </div>
+            <div class="invoice-meta">
+                <div class="invoice-label">Invoice</div>
+                <div class="invoice-number">#{{ booking.booking_ref }}</div>
+                <div class="invoice-date">Issued: {{ booking.created_at.strftime('%B %d, %Y') }}</div>
+                <div>
+                    <span class="status-badge status-{{ booking.status }}">{{ booking.status | upper }}</span>
+                </div>
+            </div>
+        </div>
+        <div class="color-bar"></div>
+
+        <!-- Body -->
+        <div class="invoice-body">
+
+            <!-- Billed To / Property -->
+            <div class="info-grid">
+                <div class="info-box">
+                    <h4>Billed To</h4>
+                    <div class="name">{{ user.name }}</div>
+                    <p>{{ user.email }}</p>
+                    <p>{{ user.phone }}</p>
+                </div>
+                <div class="info-box">
+                    <h4>Property</h4>
+                    <div class="name">Saha Palace & Suites {{ district }}</div>
+                    <p>{{ district }}, Bangladesh</p>
+                    <p>{{ room_info.get('size_sqft', 320) }} sqft · {{ rtype }}</p>
+                </div>
+            </div>
+
+            <!-- Check-in / Check-out -->
+            <div class="stay-dates">
+                <div class="date-box">
+                    <div class="date-icon checkin-icon">🌅</div>
+                    <div class="date-info">
+                        <label>Check-In</label>
+                        <div class="date-val">
+                            {% if booking.check_in %}{{ booking.check_in.strftime('%b %d, %Y') }}{% else %}<span style="color:#9ca3af;font-size:13px;font-weight:500">Flexible / Walk-in</span>{% endif %}
+                        </div>
+                        <div class="date-sub">After 2:00 PM</div>
+                    </div>
+                </div>
+                <div class="date-box">
+                    <div class="date-icon checkout-icon">🌇</div>
+                    <div class="date-info">
+                        <label>Check-Out</label>
+                        <div class="date-val">
+                            {% if booking.check_out %}{{ booking.check_out.strftime('%b %d, %Y') }}{% else %}<span style="color:#9ca3af;font-size:13px;font-weight:500">Flexible / Walk-in</span>{% endif %}
+                        </div>
+                        <div class="date-sub">Before 12:00 PM</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Line Items -->
+            <div class="table-section">
+                <h4>Booking Details</h4>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Description</th>
+                            <th>Nights</th>
+                            <th>Rate/Night</th>
+                            <th>Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>
+                                <div class="room-name">{{ rtype }}</div>
+                                <div class="room-location">📍 {{ district }}, Bangladesh</div>
+                                <span class="room-amenities">{{ room_info.get('amenities', []) | join(' · ') }}</span>
+                            </td>
+                            <td>{{ booking.nights or 1 }}</td>
+                            <td>${{ room_info.get('price', 0) }}</td>
+                            <td>${{ room_info.get('price', 0) * (booking.nights or 1) }}</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Totals -->
+            <div class="totals-section">
+                <div class="totals-box">
+                    <div class="total-row">
+                        <span>Subtotal</span>
+                        <span>${{ room_info.get('price', 0) * (booking.nights or 1) }}</span>
+                    </div>
+                    {% if booking.promo_code %}
+                    <div class="total-row discount">
+                        <span>🏷️ Promo ({{ booking.promo_code }})</span>
+                        <span>−{{ booking.promo_discount | int }}%</span>
+                    </div>
+                    {% endif %}
+                    {% set base = room_info.get('price', 0) * (booking.nights or 1) %}
+                    {% if booking.promo_discount and booking.promo_discount > 0 %}
+                    <div class="total-row discount">
+                        <span>Promo Savings</span>
+                        <span>−${{ (base * booking.promo_discount / 100) | int }}</span>
+                    </div>
+                    {% endif %}
+                    <div class="total-row grand">
+                        <span>Total Paid</span>
+                        <span class="amount" style="color:#7c3aed">${{ booking.price_paid | int }}</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section-divider"></div>
+
+            <!-- Payment & Points -->
+            <div class="footer-grid">
+                <div class="footer-box">
+                    <div class="footer-icon pay-icon">💳</div>
+                    <div class="footer-box-info">
+                        <label>Payment Method</label>
+                        <div class="val">{{ booking.payment_method | upper }}</div>
+                    </div>
+                </div>
+                <div class="footer-box">
+                    <div class="footer-icon pts-icon">🎁</div>
+                    <div class="footer-box-info">
+                        <label>Loyalty Points Earned</label>
+                        <div class="val">+{{ (booking.nights or 1) * room_info.get('points_reward', 3) }} Points</div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Footer -->
+        <div class="invoice-footer">
+            <div>✦ © 2026 <span class="brand">Saha Palace & Suites</span> — All Rights Reserved</div>
+            <div>Crafted with luxury in mind by <span class="brand">Hrithik Saha</span></div>
+        </div>
+    </div>
+</div>
+<script>
+function printInvoice() {
+    // Calculate actual content height and set page size dynamically
+    var card = document.querySelector('.invoice-card');
+    var h = card.offsetHeight + 80;
+    var style = document.createElement('style');
+    style.id = 'print-size-override';
+    style.innerHTML = '@page { size: A4 portrait; margin: 10mm 8mm; } body { margin: 0 !important; } .invoice-wrapper { padding: 0 !important; }';
+    document.head.appendChild(style);
+    window.print();
+    setTimeout(function(){ var s = document.getElementById('print-size-override'); if(s) s.remove(); }, 1000);
+}
+</script>
+</body>
+</html>

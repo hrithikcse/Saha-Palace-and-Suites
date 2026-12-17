@@ -1,0 +1,251 @@
+{% extends "base.html" %}
+{% block title %}My Bookings — Saha Palace and Suites{% endblock %}
+{% block head %}
+<style>
+  .bookings-page { padding: 90px 0 60px; }
+  .stats-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 14px; margin-bottom: 28px; }
+  .booking-toolbar {
+    background: var(--card); border: 1px solid var(--glass-border);
+    border-radius: var(--radius); padding: 12px 18px;
+    display: flex; align-items: center; gap: 12px; margin-bottom: 20px; flex-wrap: wrap;
+  }
+  .booking-search {
+    flex: 1; min-width: 180px; background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); color: var(--text); padding: 8px 14px;
+    font-size: 0.875rem; font-family: 'DM Sans', sans-serif; outline: none; transition: var(--transition);
+  }
+  .booking-search:focus { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(201,168,76,0.1); }
+  .booking-filter-select {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm);
+    color: var(--text); padding: 8px 12px; font-size: 0.84rem; font-family: 'DM Sans', sans-serif;
+    outline: none; cursor: pointer; transition: var(--transition);
+  }
+  .booking-filter-select:focus { border-color: var(--gold); }
+  .booking-list { display: flex; flex-direction: column; gap: 12px; }
+  .booking-card {
+    background: var(--card); border: 1px solid var(--glass-border);
+    border-radius: var(--radius); padding: 18px 22px;
+    display: grid; grid-template-columns: 52px 1fr auto;
+    align-items: center; gap: 18px; transition: var(--transition);
+    position: relative; overflow: hidden;
+  }
+  .booking-card::before {
+    content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
+    border-radius: 3px 0 0 3px;
+  }
+  .booking-card.status-confirmed::before { background: var(--gold); }
+  .booking-card.status-cancelled::before { background: var(--danger); opacity: 0.5; }
+  .booking-card.status-completed::before { background: var(--success); }
+  .booking-card:hover { border-color: var(--border); transform: translateX(4px); }
+  .booking-card.hidden { display: none; }
+  .booking-card.status-cancelled { opacity: 0.65; }
+  .room-icon-box {
+    width: 52px; height: 52px;
+    background: linear-gradient(135deg, rgba(201,168,76,0.15), rgba(124,92,191,0.12));
+    border-radius: var(--radius-sm); display: flex; align-items: center;
+    justify-content: center; font-size: 1.5rem; flex-shrink: 0;
+  }
+  .booking-info { flex: 1; min-width: 0; }
+  .booking-title { font-weight: 700; font-size: 0.95rem; margin-bottom: 3px; }
+  .booking-meta { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 5px; }
+  .booking-meta-item { font-size: 0.76rem; color: var(--text-dim); display: flex; align-items: center; gap: 3px; }
+  .booking-right { text-align: right; flex-shrink: 0; }
+  .booking-price { font-size: 1.1rem; font-weight: 700; font-family: 'Playfair Display', serif; color: var(--gold); }
+  .cancel-btn {
+    background: none; border: 1px solid var(--danger); color: var(--danger);
+    padding: 4px 10px; border-radius: var(--radius-sm); font-size: 0.72rem;
+    cursor: pointer; margin-top: 6px; transition: var(--transition); font-family: 'DM Sans', sans-serif;
+  }
+  .cancel-btn:hover { background: rgba(255,77,109,0.1); }
+  #noBookResults { display:none; text-align:center; padding:40px; color:var(--text-muted); }
+  .status-tabs { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:16px; }
+  .status-tab {
+    padding: 6px 16px; border-radius: 100px; border: 1px solid var(--border);
+    font-size: 0.8rem; font-weight: 600; cursor: pointer; text-decoration: none;
+    color: var(--text-muted); transition: var(--transition);
+  }
+  .status-tab:hover { border-color: var(--gold); color: var(--gold); }
+  .status-tab.active { background: var(--gold); border-color: var(--gold); color: var(--bg); }
+  @media (max-width: 600px) {
+    .booking-card { grid-template-columns: 44px 1fr; }
+    .booking-right { grid-column: 2; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="bookings-page">
+  <div class="container-md">
+    <div class="page-header">
+      <h1>My <span style="color:var(--gold);">Bookings</span></h1>
+      <p>Your complete reservation history across Bangladesh</p>
+    </div>
+
+    <!-- Stats Row -->
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="stat-icon stat-icon-accent">🛏️</div>
+        <div>
+          <div class="stat-value">{{ bookings|length }}</div>
+          <div class="stat-label">Showing</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon stat-icon-gold">💰</div>
+        <div>
+          <div class="stat-value text-gold">${{ "%.0f"|format(total_spent) }}</div>
+          <div class="stat-label">Total Spent</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon stat-icon-success">⭐</div>
+        <div>
+          <div class="stat-value text-success">{{ total_pts }}</div>
+          <div class="stat-label">Points Earned</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon stat-icon-accent">🌙</div>
+        <div>
+          <div class="stat-value">{{ total_nights }}</div>
+          <div class="stat-label">Total Nights</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon" style="background:rgba(46,196,182,0.1);">🗺️</div>
+        <div>
+          <div class="stat-value">{{ unique_districts }}</div>
+          <div class="stat-label">Districts</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Status Tabs -->
+    <div class="status-tabs">
+      <a href="/bookings" class="status-tab {% if not status_filter %}active{% endif %}">All</a>
+      <a href="/bookings?status=confirmed" class="status-tab {% if status_filter == 'confirmed' %}active{% endif %}">✅ Confirmed</a>
+      <a href="/bookings?status=cancelled" class="status-tab {% if status_filter == 'cancelled' %}active{% endif %}">❌ Cancelled</a>
+    </div>
+
+    {% if bookings %}
+    <!-- Toolbar -->
+    <div class="booking-toolbar">
+      <span style="font-size:1rem;">🔍</span>
+      <input class="booking-search" id="bookingSearch" type="text"
+        placeholder="Search by room, district, reference..." oninput="filterBookings()">
+      <select class="booking-filter-select" id="filterPayment" onchange="filterBookings()">
+        <option value="">All Payments</option>
+        <option value="card">💳 Card</option>
+        <option value="bkash">📱 bKash</option>
+        <option value="nagad">💚 Nagad</option>
+      </select>
+      <select class="booking-filter-select" id="filterRoom" onchange="filterBookings()">
+        <option value="">All Room Types</option>
+        <option value="Standard Room">Standard Room</option>
+        <option value="Deluxe Room">Deluxe Room</option>
+        <option value="Suite">Suite</option>
+      </select>
+      <span id="bookCount" style="font-size:0.78rem; color:var(--text-muted); white-space:nowrap;">
+        {{ bookings|length }} booking{{ 's' if bookings|length != 1 }}
+      </span>
+    </div>
+
+    <!-- Booking Cards -->
+    <div class="booking-list" id="bookingList">
+      {% for b in bookings %}
+      {% set parts = b.room_type.split(' — ') %}
+      {% set district = parts[0] if parts|length == 2 else '' %}
+      {% set rtype = parts[1] if parts|length == 2 else b.room_type %}
+      {% set icons = {'Standard Room': '🛏️', 'Deluxe Room': '🌟', 'Suite': '👑'} %}
+      {% set pm_labels = {'card': '💳 Card', 'bkash': '📱 bKash', 'nagad': '💚 Nagad'} %}
+
+      <div class="booking-card status-{{ b.status or 'confirmed' }}"
+           data-search="{{ b.room_type|lower }} {{ b.booking_ref|lower }} {{ district|lower }}"
+           data-payment="{{ b.payment_method }}"
+           data-rtype="{{ rtype }}">
+
+        <div class="room-icon-box">{{ icons.get(rtype, '🏨') }}</div>
+
+        <div class="booking-info">
+          <div class="booking-title">{{ rtype }}</div>
+          {% if district %}<span class="badge badge-gold" style="font-size:0.68rem; padding:2px 8px; margin-top:3px; display:inline-block;">📍 {{ district }}</span>{% endif %}
+          <div class="booking-meta">
+            <span class="booking-meta-item">📅 {{ b.created_at.strftime('%b %d, %Y') }}</span>
+            {% if b.check_in %}<span class="booking-meta-item">🏨 Check-in: {{ b.check_in.strftime('%b %d') }}</span>{% endif %}
+            {% if b.nights and b.nights > 1 %}<span class="booking-meta-item">🌙 {{ b.nights }} nights</span>{% endif %}
+            <span class="booking-meta-item">🔖 {{ b.booking_ref }}</span>
+          </div>
+        </div>
+
+        <div class="booking-right">
+          <div class="booking-price">${{ "%.0f"|format(b.price_paid) }}</div>
+          <div style="display:flex; flex-direction:column; gap:5px; align-items:flex-end; margin-top:5px;">
+            <span class="badge badge-accent" style="font-size:0.65rem;">{{ pm_labels.get(b.payment_method, b.payment_method) }}</span>
+            {% if b.status == 'cancelled' %}
+            <span class="badge badge-danger" style="font-size:0.65rem;">Cancelled</span>
+            {% else %}
+            <span class="badge badge-success" style="font-size:0.65rem;">Confirmed ✓</span>
+            {% endif %}
+          </div>
+          {% if b.status != 'cancelled' %}
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px">
+            <form action="/cancel_booking/{{ b.id }}" method="POST" onsubmit="return confirm('Cancel booking {{ b.booking_ref }}? Points will be refunded.')">
+              <button type="submit" class="cancel-btn">✕ Cancel</button>
+            </form>
+            {% if b.status == 'confirmed' and b.check_out and b.check_out >= today %}
+            <a href="/extend_booking/{{ b.id }}" class="btn btn-sm" style="padding:4px 10px;font-size:0.75rem;border-color:var(--gold);color:var(--gold)">📅 Extend</a>
+            {% endif %}
+            <a href="/invoice/{{ b.id }}" class="btn btn-sm" style="padding:4px 10px;font-size:0.75rem">🧾 Invoice</a>
+            {% if not b.review_submitted %}
+            <a href="/feedback?booking_id={{ b.id }}&room_type={{ b.room_type.split(' — ')[1] if ' — ' in b.room_type else b.room_type }}" class="btn btn-sm" style="padding:4px 10px;font-size:0.75rem;border-color:#2ec4b6;color:#2ec4b6">⭐ Review</a>
+            {% endif %}
+          </div>
+          {% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+
+    <div id="noBookResults">
+      <div style="font-size:2rem; margin-bottom:10px;">🔍</div>
+      <p>No bookings match your search.</p>
+    </div>
+
+    {% else %}
+    <div class="empty-state">
+      <div class="empty-icon">🛎️</div>
+      <h3>No bookings found</h3>
+      <p>{% if status_filter %}No {{ status_filter }} bookings.{% else %}Your reservation history will appear here.{% endif %}</p>
+      <a href="/rooms" class="btn btn-gold mt-3">Explore Rooms</a>
+    </div>
+    {% endif %}
+
+    <div style="text-align:center; margin-top:28px; display:flex; gap:12px; justify-content:center; flex-wrap:wrap;">
+      <a href="/rooms" class="btn btn-outline">Browse Rooms →</a>
+      <a href="/wishlist" class="btn btn-ghost">❤️ My Wishlist</a>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function filterBookings() {
+  const search  = document.getElementById('bookingSearch').value.toLowerCase().trim();
+  const payment = document.getElementById('filterPayment').value;
+  const rtype   = document.getElementById('filterRoom').value;
+  const cards   = document.querySelectorAll('.booking-card');
+  let visible = 0;
+  cards.forEach(card => {
+    const matchSearch  = !search  || card.dataset.search.includes(search);
+    const matchPayment = !payment || card.dataset.payment === payment;
+    const matchRtype   = !rtype   || card.dataset.rtype === rtype;
+    const show = matchSearch && matchPayment && matchRtype;
+    card.classList.toggle('hidden', !show);
+    if (show) visible++;
+  });
+  document.getElementById('bookCount').textContent = `${visible} booking${visible !== 1 ? 's' : ''}`;
+  document.getElementById('noBookResults').style.display = visible === 0 ? 'block' : 'none';
+}
+</script>
+{% endblock %}

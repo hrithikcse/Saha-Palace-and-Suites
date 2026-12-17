@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+{% block title %}Reviews — Saha Palace and Suites{% endblock %}
+{% block head %}
+<style>
+  .feedbacks-page { padding: 90px 0 60px; }
+  .rating-overview {
+    background: var(--card); border: 1px solid var(--glass-border);
+    border-radius: var(--radius-lg); padding: 28px 32px;
+    display: grid; grid-template-columns: auto 1fr; gap: 32px;
+    align-items: center; margin-bottom: 28px; flex-wrap: wrap;
+  }
+  .big-rating { text-align: center; }
+  .big-num { font-size: 3.5rem; font-family: 'Playfair Display', serif; color: var(--gold); line-height: 1; }
+  .big-stars { color: var(--gold); font-size: 1.2rem; margin: 6px 0; }
+  .big-count { color: var(--text-dim); font-size: 0.8rem; }
+  .rating-bars { display: flex; flex-direction: column; gap: 8px; }
+  .rbar-row { display: flex; align-items: center; gap: 10px; font-size: 0.82rem; }
+  .rbar-label { min-width: 50px; color: var(--text-muted); }
+  .rbar-track { flex: 1; height: 8px; background: var(--surface); border-radius: 4px; overflow: hidden; }
+  .rbar-fill { height: 100%; background: var(--gold); border-radius: 4px; transition: width 1s ease; }
+  .rbar-count { min-width: 28px; color: var(--text-dim); text-align: right; }
+  .fb-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+  .fb-card {
+    background: var(--card); border: 1px solid var(--glass-border);
+    border-radius: var(--radius); padding: 18px 20px; transition: var(--transition);
+  }
+  .fb-card:hover { border-color: var(--border); transform: translateY(-2px); }
+  .fb-header { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+  .fb-avatar {
+    width: 38px; height: 38px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--gold-dark), var(--accent));
+    color: white; display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 0.9rem; flex-shrink: 0;
+  }
+  .fb-stars { color: var(--gold); font-size: 0.9rem; }
+  .fb-comment { color: var(--text-muted); font-size: 0.875rem; line-height: 1.6; font-style: italic; }
+  .filter-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 20px; }
+  .filter-tab {
+    padding: 6px 16px; border-radius: 100px; border: 1px solid var(--border);
+    font-size: 0.8rem; font-weight: 600; cursor: pointer; text-decoration: none;
+    color: var(--text-muted); transition: var(--transition);
+  }
+  .filter-tab:hover, .filter-tab.active { background: var(--gold); border-color: var(--gold); color: var(--bg); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="feedbacks-page">
+  <div class="container">
+    <div class="page-header">
+      <h1>Guest <span style="color:var(--gold);">Reviews</span></h1>
+      <p>Real feedback from our valued guests</p>
+    </div>
+
+    <!-- Rating Overview -->
+    <div class="rating-overview fade-in">
+      <div class="big-rating">
+        <div class="big-num">{{ avg_rating }}</div>
+        <div class="big-stars">{{ '★' * avg_rating|int }}{% if avg_rating % 1 >= 0.5 %}☆{% endif %}</div>
+        <div class="big-count">{{ total_reviews }} review{{ 's' if total_reviews != 1 }}</div>
+      </div>
+      <div class="rating-bars">
+        {% for star in [5,4,3,2,1] %}
+        {% set count = rating_dist.get(star, 0) %}
+        {% set pct = (count / total_reviews * 100)|int if total_reviews > 0 else 0 %}
+        <div class="rbar-row">
+          <span class="rbar-label">{{ star }} ★</span>
+          <div class="rbar-track">
+            <div class="rbar-fill" style="width:{{ pct }}%;"></div>
+          </div>
+          <span class="rbar-count">{{ count }}</span>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Filter Tabs -->
+    <div class="filter-tabs">
+      <a href="/feedbacks" class="filter-tab {% if not filter_rating %}active{% endif %}">All Reviews</a>
+      {% for star in [5,4,3,2,1] %}
+      <a href="/feedbacks?rating={{ star }}" class="filter-tab {% if filter_rating == star|string %}active{% endif %}">{{ '★'*star }}</a>
+      {% endfor %}
+    </div>
+
+    {% if feedbacks %}
+    <div class="fb-grid">
+      {% for fb in feedbacks %}
+      {% set colors = ['#5e47a1','#e84393','#00b4d8','#2ec4b6','#f77f00'] %}
+      <div class="fb-card fade-in">
+        <div class="fb-header">
+          <div class="fb-avatar" style="background: linear-gradient(135deg, {{ colors[fb.id % 5] }}, var(--gold-dark));">
+            {% if fb.user_id %}G{% else %}?{% endif %}
+          </div>
+          <div>
+            <div style="font-weight:600; font-size:0.875rem;">Guest #{{ fb.user_id or 'Anonymous' }}</div>
+            <div class="fb-stars">{{ '★' * fb.rating }}{{ '☆' * (5 - fb.rating) }}</div>
+          </div>
+          <div style="margin-left:auto; text-align:right;">
+            <span class="badge badge-accent" style="font-size:0.65rem;">{{ fb.room_type.split(' — ')[-1] if ' — ' in fb.room_type else fb.room_type }}</span>
+            <div style="font-size:0.7rem; color:var(--text-dim); margin-top:4px;">{{ fb.created_at.strftime('%b %d, %Y') }}</div>
+          </div>
+        </div>
+        {% if fb.comment %}
+        <p class="fb-comment">"{{ fb.comment }}"</p>
+        {% else %}
+        <p style="color:var(--text-dim); font-size:0.8rem; font-style:italic;">No comment provided.</p>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state">
+      <div class="empty-icon">💬</div>
+      <h3>No reviews yet</h3>
+      <p>Be the first to share your experience!</p>
+      <a href="/feedback" class="btn btn-gold mt-3">Leave a Review</a>
+    </div>
+    {% endif %}
+
+    <div style="text-align:center; margin-top:32px;">
+      <a href="/feedback" class="btn btn-gold">Write a Review ⭐</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

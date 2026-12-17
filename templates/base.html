@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Saha Palace and Suites — Luxury Hotel{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏨</text></svg>">
+  {% block head %}{% endblock %}
+</head>
+<body>
+<div class="page-wrap">
+
+<!-- ── Navbar ── -->
+<nav class="navbar">
+  <a href="/" class="navbar-brand">
+    <span class="brand-icon">✦</span>
+    Saha Palace and Suites
+  </a>
+  
+  {% if session.get('user_id') %}
+  <div class="navbar-links">
+    <a href="/rooms" class="nav-link {% if request.path == '/rooms' %}active{% endif %}">Rooms</a>
+    <a href="/bookings" class="nav-link {% if request.path == '/bookings' %}active{% endif %}">My Bookings</a>
+    <a href="/feedbacks" class="nav-link {% if request.path == '/feedbacks' %}active{% endif %}">Reviews</a>
+    <a href="/wishlist" class="nav-link {% if request.path == '/wishlist' %}active{% endif %}">❤️ Wishlist</a>
+    <a href="/feedback" class="nav-link {% if request.path == '/feedback' %}active{% endif %}">Leave Review</a>
+  </div>
+  {% endif %}
+
+  <div class="navbar-actions">
+    <button class="theme-toggle" id="themeToggle" title="Toggle dark/light mode">
+      <span class="theme-toggle-knob" id="themeKnob">🌙</span>
+    </button>
+
+    {% if session.get('user_id') %}
+    <a href="/notifications" style="position:relative;padding:6px 10px;border-radius:var(--radius-sm);color:var(--text);text-decoration:none;transition:var(--transition)" title="Notifications">
+      🔔
+      {% if unread_notifications > 0 %}
+      <span style="position:absolute;top:0;right:0;background:#e84393;color:#fff;border-radius:50%;width:16px;height:16px;font-size:0.6rem;font-weight:700;display:flex;align-items:center;justify-content:center">{{ unread_notifications if unread_notifications < 10 else '9+' }}</span>
+      {% endif %}
+    </a>
+    {% if session.get('is_admin') %}
+    <a href="/admin" class="btn btn-sm" style="background:linear-gradient(135deg,#e84393,#5e47a1);color:#fff;border:none">🔐 Admin</a>
+    {% endif %}
+    <a href="/dashboard" class="btn btn-outline btn-sm">
+      <span>👤</span> {{ session.get('user_name', 'Profile') | truncate(12, True, '') }}
+    </a>
+    <a href="/logout" class="btn btn-ghost btn-sm">Sign Out</a>
+    {% else %}
+    <a href="/register" class="btn btn-outline btn-sm">Register</a>
+    <a href="/" class="btn btn-gold btn-sm">Sign In</a>
+    {% endif %}
+  </div>
+</nav>
+
+<!-- ── Flash Messages ── -->
+<div class="flash-container" id="flashContainer">
+  {% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+    {% for category, message in messages %}
+    {% set icons = {'success': '✅', 'danger': '❌', 'warning': '⚠️', 'info': 'ℹ️'} %}
+    <div class="flash flash-{{ category }}" id="flash-{{ loop.index }}">
+      <span class="flash-icon">{{ icons.get(category, '💬') }}</span>
+      <span>{{ message }}</span>
+    </div>
+    {% endfor %}
+  {% endif %}
+  {% endwith %}
+</div>
+
+{% block content %}{% endblock %}
+
+<!-- ── Footer ── -->
+<footer>
+  <p>✦ &copy; 2026 Saha Palace and Suites — All Rights Reserved &nbsp;|&nbsp; Crafted with luxury in mind by <strong>Hrithik Saha</strong></p>
+</footer>
+
+{% if session.get('user_id') %}
+<!-- ── AI Chatbot ── -->
+<div id="chatbot-bubble">
+  <button class="chat-btn" id="chatToggle" title="Chat with Luna AI">🤖</button>
+</div>
+<div class="chat-window" id="chatWindow">
+  <div class="chat-header">
+    <div class="chat-avatar">✨</div>
+    <div>
+      <div style="font-weight:600; font-size:0.95rem;">Luna — AI Concierge</div>
+      <div style="display:flex; align-items:center; gap:6px; margin-top:3px;">
+        <span class="chat-status"></span>
+        <span style="font-size:0.78rem; color:var(--text-muted);">Online now</span>
+      </div>
+    </div>
+    <button onclick="document.getElementById('chatWindow').classList.remove('open')" style="margin-left:auto; background:none; border:none; cursor:pointer; color:var(--text-muted); font-size:1.1rem;">✕</button>
+  </div>
+  <div class="chat-messages" id="chatMessages">
+    <div class="msg msg-bot">
+      👋 Hello, I'm <strong>Luna</strong>, your AI concierge! 🏨<br><br>
+      Ask me about rooms, multi-night stays, rewards, or anything else!<br>
+      <div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:10px;">
+        <button onclick="sendQuick('What rooms are available?')" style="background:var(--surface);border:1px solid var(--border);border-radius:100px;padding:4px 10px;font-size:0.75rem;cursor:pointer;color:var(--text-muted);font-family:inherit;">🏨 Rooms</button>
+        <button onclick="sendQuick('How do rewards work?')" style="background:var(--surface);border:1px solid var(--border);border-radius:100px;padding:4px 10px;font-size:0.75rem;cursor:pointer;color:var(--text-muted);font-family:inherit;">🎁 Rewards</button>
+        <button onclick="sendQuick('What payment methods do you accept?')" style="background:var(--surface);border:1px solid var(--border);border-radius:100px;padding:4px 10px;font-size:0.75rem;cursor:pointer;color:var(--text-muted);font-family:inherit;">💳 Payment</button>
+        <button onclick="sendQuick('Tell me about multi-night bookings')" style="background:var(--surface);border:1px solid var(--border);border-radius:100px;padding:4px 10px;font-size:0.75rem;cursor:pointer;color:var(--text-muted);font-family:inherit;">📅 Multi-night</button>
+      </div>
+    </div>
+  </div>
+  <div class="chat-input-area">
+    <input type="text" class="chat-input" id="chatInput" placeholder="Ask me anything..." maxlength="300">
+    <button class="chat-send" id="chatSend">➤</button>
+  </div>
+</div>
+{% endif %}
+
+</div><!-- end page-wrap -->
+
+<!-- ── Scripts ── -->
+<script>
+// ─── Theme Manager ───
+const ThemeManager = (() => {
+  const html = document.documentElement;
+  const knob = document.getElementById('themeKnob');
+  let theme = localStorage.getItem('te-theme') || 'dark';
+
+  function apply(t) {
+    html.setAttribute('data-theme', t);
+    if (knob) knob.textContent = t === 'dark' ? '🌙' : '☀️';
+    localStorage.setItem('te-theme', t);
+    theme = t;
+  }
+
+  apply(theme);
+
+  document.getElementById('themeToggle')?.addEventListener('click', () => {
+    apply(theme === 'dark' ? 'light' : 'dark');
+  });
+
+  return { get: () => theme };
+})();
+
+// ─── Auto-dismiss flashes ───
+document.querySelectorAll('.flash').forEach((el, i) => {
+  setTimeout(() => {
+    el.style.transition = 'all 0.4s ease';
+    el.style.opacity = '0';
+    el.style.transform = 'translateX(30px)';
+    setTimeout(() => el.remove(), 400);
+  }, 4500 + i * 300);
+});
+
+{% if session.get('user_id') %}
+// ─── Chatbot ───
+const chatToggle = document.getElementById('chatToggle');
+const chatWindow = document.getElementById('chatWindow');
+const chatInput = document.getElementById('chatInput');
+const chatMessages = document.getElementById('chatMessages');
+const chatSend = document.getElementById('chatSend');
+
+let chatHistory = [];
+const sessionId = 'sess_' + Math.random().toString(36).substr(2, 9);
+
+function sendQuick(msg) {
+  chatInput.value = msg;
+  sendMessage();
+}
+
+chatToggle.addEventListener('click', () => {
+  chatWindow.classList.toggle('open');
+  if (chatWindow.classList.contains('open')) chatInput.focus();
+});
+
+chatInput.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendChat(); }
+});
+chatSend.addEventListener('click', sendChat);
+
+function appendMsg(text, role) {
+  const div = document.createElement('div');
+  div.className = `msg msg-${role === 'user' ? 'user' : 'bot'} fade-in`;
+  div.innerHTML = text.replace(/\n/g, '<br>').replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+  chatMessages.appendChild(div);
+  chatMessages.scrollTop = chatMessages.scrollHeight;
+  return div;
+}
+
+function showTyping() {
+  const div = document.createElement('div');
+  div.className = 'msg msg-typing';
+  div.id = 'typing-indicator';
+  div.innerHTML = '<span class="typing-dot"></span><span class="typing-dot"></span><span class="typing-dot"></span>';
+  chatMessages.appendChild(div);
+  chatMessages.scrollTop = chatMessages.scrollHeight;
+}
+
+function removeTyping() {
+  document.getElementById('typing-indicator')?.remove();
+}
+
+async function sendChat() {
+  const text = chatInput.value.trim();
+  if (!text) return;
+  chatInput.value = '';
+  appendMsg(text, 'user');
+  chatHistory.push({ role: 'user', content: text });
+  showTyping();
+  chatSend.disabled = true;
+
+  try {
+    const res = await fetch('/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ messages: chatHistory, session_id: sessionId })
+    });
+    const data = await res.json();
+    removeTyping();
+    const reply = data.reply || "Sorry, I couldn't process that.";
+    appendMsg(reply, 'bot');
+    chatHistory.push({ role: 'assistant', content: reply });
+    if (chatHistory.length > 20) chatHistory = chatHistory.slice(-20);
+  } catch(e) {
+    removeTyping();
+    appendMsg("Sorry, I'm having trouble connecting. Please try again! 🙏", 'bot');
+  }
+  chatSend.disabled = false;
+  chatInput.focus();
+}
+{% endif %}
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

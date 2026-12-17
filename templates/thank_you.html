@@ -1,0 +1,166 @@
+{% extends "base.html" %}
+{% block title %}Booking Confirmed — Saha Palace and Suites{% endblock %}
+{% block head %}
+<style>
+  .thanks-page {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 90px 24px 40px;
+  }
+  .thanks-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 48px;
+    max-width: 520px;
+    width: 100%;
+    text-align: center;
+    animation: slideUp 0.6s cubic-bezier(0.16,1,0.3,1);
+    position: relative;
+    overflow: hidden;
+  }
+  .thanks-card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse at 50% 0%, rgba(201,168,76,0.07), transparent 70%);
+    pointer-events: none;
+  }
+  .success-ring {
+    width: 80px;
+    height: 80px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, rgba(46,196,182,0.15), rgba(46,196,182,0.05));
+    border: 2px solid var(--success);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2.2rem;
+    margin: 0 auto 24px;
+    animation: scaleIn 0.5s cubic-bezier(0.175,0.885,0.32,1.275) 0.2s both;
+  }
+  @keyframes scaleIn { from { transform: scale(0.5); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  
+  .booking-ref {
+    font-family: 'DM Sans', monospace;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 14px 20px;
+    font-size: 1.2rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    color: var(--gold);
+    margin: 20px 0;
+  }
+  .detail-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 0;
+    font-size: 0.9rem;
+    border-bottom: 1px solid var(--glass-border);
+  }
+  .detail-row:last-child { border-bottom: none; }
+  .detail-label { color: var(--text-muted); }
+  .detail-val { font-weight: 600; }
+  
+  #confettiCanvas { position: fixed; top: 0; left: 0; pointer-events: none; z-index: 10; }
+</style>
+{% endblock %}
+
+{% block content %}
+<canvas id="confettiCanvas"></canvas>
+<div class="thanks-page">
+  <div class="thanks-card">
+    <div class="success-ring">✓</div>
+    <h2 class="font-serif" style="margin-bottom:8px;">Booking Confirmed!</h2>
+    <p class="text-muted" style="margin-bottom:4px;">Your reservation has been successfully created.</p>
+    
+    <div class="booking-ref">{{ ref }}</div>
+    
+    <div style="text-align:left; background:var(--surface); border-radius:var(--radius-sm); padding:16px 20px; margin-bottom:24px;">
+      <div class="detail-row">
+        <span class="detail-label">Room</span>
+        <span class="detail-val">{{ room_type }} {% if nights and nights > 1 %}({{ nights }} nights){% endif %}</span>
+      </div>
+      <div class="detail-row">
+        <span class="detail-label">Amount Paid</span>
+        <span class="detail-val text-gold">${{ price }}</span>
+      </div>
+      <div class="detail-row">
+        <span class="detail-label">Points Earned</span>
+        <span class="detail-val text-success">+{{ pts }} pts ⭐</span>
+      </div>
+      <div class="detail-row">
+        <span class="detail-label">Booking Date</span>
+        <span class="detail-val">{{ now().strftime('%b %d, %Y') if now else 'Today' }}</span>
+      </div>
+    </div>
+
+    <p style="font-size:0.875rem; color:var(--text-muted); margin-bottom:28px; line-height:1.7;">
+      Thank you for choosing Saha Palace and Suites! A confirmation has been noted. We look forward to hosting you. 🏨
+    </p>
+
+    <div style="display:flex; flex-direction:column; gap:12px;">
+      <a href="/rooms" class="btn btn-gold btn-block btn-lg">🏨 Explore More Rooms</a>
+      {% if room_type %}
+      <a href="/feedback?room_type={{ room_type }}" class="btn btn-outline btn-block">⭐ Share Your Experience</a>
+      {% endif %}
+      <a href="/dashboard" class="btn btn-ghost btn-block">👤 Go to Dashboard</a>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Confetti Animation
+const canvas = document.getElementById('confettiCanvas');
+const ctx = canvas.getContext('2d');
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+const colors = ['#c9a84c', '#e8c97a', '#7c5cbf', '#2ec4b6', '#e84393', '#f77f00'];
+const pieces = Array.from({length: 120}, () => ({
+  x: Math.random() * canvas.width,
+  y: Math.random() * -canvas.height,
+  w: Math.random() * 12 + 4,
+  h: Math.random() * 6 + 3,
+  color: colors[Math.floor(Math.random() * colors.length)],
+  rotation: Math.random() * 360,
+  vx: (Math.random() - 0.5) * 2,
+  vy: Math.random() * 4 + 2,
+  vr: (Math.random() - 0.5) * 5,
+  opacity: 1,
+}));
+
+let frame = 0;
+function animate() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  let alive = false;
+  pieces.forEach(p => {
+    if (p.y < canvas.height + 20) {
+      alive = true;
+      p.x += p.vx;
+      p.y += p.vy;
+      p.rotation += p.vr;
+      if (p.y > canvas.height * 0.7) p.opacity = Math.max(0, p.opacity - 0.02);
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rotation * Math.PI / 180);
+      ctx.globalAlpha = p.opacity;
+      ctx.fillStyle = p.color;
+      ctx.fillRect(-p.w/2, -p.h/2, p.w, p.h);
+      ctx.restore();
+    }
+  });
+  if (++frame < 300 || alive) requestAnimationFrame(animate);
+  else canvas.remove();
+}
+setTimeout(animate, 300);
+window.addEventListener('resize', () => { canvas.width = window.innerWidth; canvas.height = window.innerHeight; });
+</script>
+{% endblock %}

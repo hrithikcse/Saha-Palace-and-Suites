@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard — Saha Palace and Suites{% endblock %}
+{% block head %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+  .admin-page { padding: 90px 0 60px; }
+  .admin-header { display:flex; align-items:center; gap:12px; margin-bottom:28px; }
+  .admin-badge { background: linear-gradient(135deg,#e84393,#5e47a1); color:#fff; padding:4px 12px; border-radius:20px; font-size:0.78rem; font-weight:700; }
+  .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; margin-bottom: 28px; }
+  .stat-card { background: var(--card); border: 1px solid var(--glass-border); border-radius: var(--radius); padding: 20px 22px; }
+  .stat-card .stat-label { font-size: 0.78rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 6px; }
+  .stat-card .stat-val { font-size: 1.8rem; font-weight: 800; }
+  .stat-card.gold .stat-val { color: var(--gold); }
+  .stat-card.teal .stat-val { color: #2ec4b6; }
+  .stat-card.pink .stat-val { color: #e84393; }
+  .chart-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 20px; margin-bottom: 28px; }
+  .chart-box { background: var(--card); border: 1px solid var(--glass-border); border-radius: var(--radius); padding: 20px; }
+  .chart-box h4 { margin-bottom: 14px; font-size: 0.9rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.08em; }
+  .table-box { background: var(--card); border: 1px solid var(--glass-border); border-radius: var(--radius); overflow: hidden; }
+  .table-box table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
+  .table-box th { padding: 12px 16px; background: var(--surface); color: var(--text-muted); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.08em; text-align: left; }
+  .table-box td { padding: 12px 16px; border-bottom: 1px solid var(--border); }
+  .status-pill { padding: 2px 10px; border-radius: 20px; font-size: 0.75rem; font-weight: 700; }
+  .s-confirmed { background: rgba(46,196,182,0.15); color: #2ec4b6; }
+  .s-cancelled { background: rgba(232,67,147,0.15); color: #e84393; }
+  .s-completed { background: rgba(201,168,76,0.15); color: var(--gold); }
+  .admin-nav { display: flex; gap: 10px; margin-bottom: 24px; flex-wrap: wrap; }
+  .admin-nav a { padding: 7px 16px; border-radius: var(--radius-sm); border: 1px solid var(--border); font-size: 0.875rem; color: var(--text); text-decoration: none; transition: var(--transition); }
+  .admin-nav a:hover, .admin-nav a.active { border-color: var(--gold); color: var(--gold); }
+</style>
+{% endblock %}
+{% block content %}
+<div class="admin-page">
+  <div class="container">
+    <div class="admin-header">
+      <h1 style="margin:0">Admin Dashboard</h1>
+      <span class="admin-badge">🔐 Admin</span>
+    </div>
+    <div class="admin-nav">
+      <a href="/admin" class="active">📊 Overview</a>
+      <a href="/admin/users">👥 Users</a>
+      <a href="/admin/promos">🎟️ Promo Codes</a>
+      <a href="/feedbacks">⭐ Reviews</a>
+      <a href="/dashboard">← User Dashboard</a>
+    </div>
+
+    <div class="stat-grid">
+      <div class="stat-card gold">
+        <div class="stat-label">Total Revenue</div>
+        <div class="stat-val">${{ "{:,.0f}".format(total_revenue) }}</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Total Bookings</div>
+        <div class="stat-val">{{ total_bookings }}</div>
+      </div>
+      <div class="stat-card teal">
+        <div class="stat-label">Total Users</div>
+        <div class="stat-val">{{ total_users }}</div>
+      </div>
+      <div class="stat-card pink">
+        <div class="stat-label">Avg. Rating</div>
+        <div class="stat-val">{{ avg_rating }} ⭐</div>
+      </div>
+    </div>
+
+    <div class="chart-grid">
+      <div class="chart-box">
+        <h4>Monthly Revenue (Last 6 Months)</h4>
+        <canvas id="revenueChart" height="180"></canvas>
+      </div>
+      <div class="chart-box">
+        <h4>Revenue by Room Type</h4>
+        <canvas id="pieChart" height="200"></canvas>
+      </div>
+    </div>
+
+    <div class="table-box">
+      <div style="padding:16px 20px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center">
+        <h4 style="margin:0;font-size:0.9rem">Recent Bookings</h4>
+        <span style="font-size:0.8rem;color:var(--text-muted)">Last 10</span>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Ref</th><th>Guest</th><th>Room</th><th>Nights</th><th>Amount</th><th>Status</th><th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for b in recent_bookings %}
+          {% set u = user_map.get(b.user_id) %}
+          <tr>
+            <td><code style="font-size:0.8rem">{{ b.booking_ref }}</code></td>
+            <td>{{ u.name if u else 'Unknown' }}</td>
+            <td style="max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ b.room_type }}</td>
+            <td>{{ b.nights }}</td>
+            <td style="color:var(--gold);font-weight:700">${{ b.price_paid }}</td>
+            <td><span class="status-pill s-{{ b.status }}">{{ b.status }}</span></td>
+            <td>
+              {% if b.status == 'confirmed' %}
+              <form method="POST" action="/admin/complete_booking/{{ b.id }}" style="display:inline">
+                <button type="submit" class="btn btn-sm" style="padding:3px 10px;font-size:0.75rem">✅ Complete</button>
+              </form>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+<script>
+const monthlyRev = {{ monthly_rev|safe }};
+const revByType = {{ revenue_by_type|safe }};
+const statusC = {{ status_counts|safe }};
+
+// Revenue Chart
+const rCtx = document.getElementById('revenueChart').getContext('2d');
+new Chart(rCtx, {
+  type: 'bar',
+  data: {
+    labels: monthlyRev.map(d=>d.month),
+    datasets: [{
+      label: 'Revenue ($)',
+      data: monthlyRev.map(d=>d.revenue),
+      backgroundColor: 'rgba(201,168,76,0.7)',
+      borderColor: 'rgba(201,168,76,1)',
+      borderWidth: 1,
+      borderRadius: 6,
+    }]
+  },
+  options: {
+    responsive: true, plugins: { legend: { display: false } },
+    scales: { y: { beginAtZero: true, grid: { color: 'rgba(255,255,255,0.05)' } }, x: { grid: { display: false } } }
+  }
+});
+
+// Pie Chart
+const pCtx = document.getElementById('pieChart').getContext('2d');
+new Chart(pCtx, {
+  type: 'doughnut',
+  data: {
+    labels: Object.keys(revByType),
+    datasets: [{ data: Object.values(revByType), backgroundColor: ['#c9a84c','#7c5cbf','#e84393'], borderWidth: 0 }]
+  },
+  options: { responsive: true, plugins: { legend: { position: 'bottom', labels: { color: '#aaa', boxWidth: 12 } } } }
+});
+</script>
+{% endblock %}

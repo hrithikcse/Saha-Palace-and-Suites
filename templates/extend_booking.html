@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}Extend Booking — Saha Palace and Suites{% endblock %}
+{% block head %}
+<style>
+  .extend-page { padding: 90px 0 60px; }
+  .extend-card {
+    background: var(--card);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius-lg);
+    padding: 36px;
+    max-width: 520px;
+    margin: 0 auto;
+  }
+  .booking-info {
+    background: var(--surface);
+    border-radius: var(--radius);
+    padding: 16px 20px;
+    margin-bottom: 24px;
+    border: 1px solid var(--border);
+  }
+  .info-row { display:flex; justify-content:space-between; padding: 6px 0; font-size:0.875rem; }
+  .info-label { color: var(--text-muted); }
+  .cost-preview {
+    background: linear-gradient(135deg, rgba(201,168,76,0.1), rgba(201,168,76,0.05));
+    border: 1px solid rgba(201,168,76,0.25);
+    border-radius: var(--radius);
+    padding: 16px 20px;
+    margin: 20px 0;
+    font-size: 0.9rem;
+  }
+  .nights-selector {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin: 20px 0;
+  }
+  .nights-selector button {
+    width: 40px; height: 40px; border-radius: 50%;
+    border: 1px solid var(--border); background: var(--card);
+    font-size: 1.2rem; cursor: pointer; color: var(--text);
+    transition: var(--transition);
+  }
+  .nights-selector button:hover { border-color: var(--gold); background: var(--card-hover); }
+  .nights-display {
+    font-size: 2rem; font-weight: 800; color: var(--gold);
+    min-width: 60px; text-align: center;
+  }
+</style>
+{% endblock %}
+{% block content %}
+<div class="extend-page">
+  <div class="container">
+    <div class="extend-card">
+      <h2 style="margin-bottom:6px">📅 Extend Your Stay</h2>
+      <p style="color:var(--text-muted);margin-bottom:24px">Add extra nights to booking <strong>{{ booking.booking_ref }}</strong></p>
+
+      <div class="booking-info">
+        <div class="info-row"><span class="info-label">Room</span><span>{{ rtype }} in {{ district }}</span></div>
+        <div class="info-row"><span class="info-label">Current Check-in</span><span>{{ booking.check_in or 'TBD' }}</span></div>
+        <div class="info-row"><span class="info-label">Current Check-out</span><span>{{ booking.check_out or 'TBD' }}</span></div>
+        <div class="info-row"><span class="info-label">Current Nights</span><span>{{ booking.nights }}</span></div>
+        <div class="info-row"><span class="info-label">Price per Night</span><span>${{ base_price }}</span></div>
+      </div>
+
+      <form method="POST">
+        <label class="form-label">Extra Nights to Add (1–14)</label>
+        <div class="nights-selector">
+          <button type="button" onclick="changeNights(-1)">−</button>
+          <div class="nights-display" id="nightsDisplay">1</div>
+          <button type="button" onclick="changeNights(1)">+</button>
+          <input type="hidden" name="extra_nights" id="extraNights" value="1">
+        </div>
+        <div class="cost-preview" id="costPreview">
+          <div style="display:flex;justify-content:space-between;margin-bottom:6px">
+            <span>Extra nights:</span><span id="previewNights">1 × ${{ base_price }}</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;font-weight:700;font-size:1rem">
+            <span>Additional Charge:</span><span id="previewCost" style="color:var(--gold)">${{ base_price }}</span>
+          </div>
+          <div style="margin-top:8px;font-size:0.8rem;color:var(--text-muted)" id="previewPts">
+            🎁 You'll earn <span id="ptsEarned">{{ 3 if rtype == 'Standard Room' else 6 if rtype == 'Deluxe Room' else 9 }}</span> bonus points
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%">✅ Confirm Extension</button>
+      </form>
+      <a href="/bookings" class="btn" style="width:100%;margin-top:10px;text-align:center;display:block">← Back to Bookings</a>
+    </div>
+  </div>
+</div>
+<script>
+const basePrice = {{ base_price }};
+const ptsPerNight = {{ 3 if rtype == 'Standard Room' else 6 if rtype == 'Deluxe Room' else 9 }};
+let nights = 1;
+function changeNights(delta) {
+  nights = Math.max(1, Math.min(14, nights + delta));
+  document.getElementById('nightsDisplay').textContent = nights;
+  document.getElementById('extraNights').value = nights;
+  document.getElementById('previewNights').textContent = `${nights} × $${basePrice}`;
+  document.getElementById('previewCost').textContent = `$${nights * basePrice}`;
+  document.getElementById('ptsEarned').textContent = nights * ptsPerNight;
+}
+</script>
+{% endblock %}

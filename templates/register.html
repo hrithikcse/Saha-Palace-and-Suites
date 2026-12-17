@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+{% block title %}Register — Saha Palace and Suites{% endblock %}
+{% block head %}
+<style>
+  .register-wrap {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 90px 24px 40px;
+  }
+  .register-card {
+    background: var(--card);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius-lg);
+    padding: 44px;
+    width: 100%;
+    max-width: 480px;
+    box-shadow: var(--shadow);
+    animation: fadeIn 0.5s ease;
+  }
+  .register-header {
+    text-align: center;
+    margin-bottom: 32px;
+  }
+  .register-header .logo { font-size: 2rem; margin-bottom: 12px; }
+  .register-header h2 { margin-bottom: 6px; }
+  .register-header p { color: var(--text-muted); font-size: 0.875rem; }
+  .strength-bar { height: 3px; background: var(--border); border-radius: 2px; margin-top: 6px; overflow: hidden; }
+  .strength-fill { height: 100%; border-radius: 2px; transition: all 0.3s; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="register-wrap">
+  <div class="register-card">
+    <div class="register-header">
+      <div class="logo">✦</div>
+      <h2 class="font-serif">Create Account</h2>
+      <p>Join Saha Palace and Suites and start earning rewards</p>
+    </div>
+
+    <form action="/register" method="POST" id="registerForm">
+      <div class="form-group">
+        <label class="form-label">Full Name</label>
+        <input type="text" name="name" class="form-input" placeholder="Your full name" required minlength="2">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Email Address</label>
+        <input type="email" name="email" class="form-input" placeholder="you@example.com" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Phone Number</label>
+        <input type="tel" name="phone" class="form-input" placeholder="01XXXXXXXXX" required pattern="[0-9]{10,15}">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Password</label>
+        <div style="position:relative;">
+          <input type="password" name="password" id="regPass" class="form-input" placeholder="Min. 6 characters" required minlength="6" oninput="checkStrength(this.value)">
+          <button type="button" onclick="togglePass('regPass')" style="position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:var(--text-muted);font-size:1rem;">👁</button>
+        </div>
+        <div class="strength-bar mt-1">
+          <div class="strength-fill" id="strengthFill" style="width:0%;"></div>
+        </div>
+        <div id="strengthText" style="font-size:0.75rem; color:var(--text-dim); margin-top:4px;"></div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Confirm Password</label>
+        <input type="password" id="confirmPass" class="form-input" placeholder="Repeat password" required>
+      </div>
+
+      <div style="margin-bottom:14px">
+        <label class="form-label">Security Question <span style="color:var(--text-muted);font-size:0.78rem">(for password reset)</span></label>
+        <select name="security_question" class="form-input" required>
+          <option value="">Select a question...</option>
+          <option value="What is your mother's maiden name?">What is your mother's maiden name?</option>
+          <option value="What was the name of your first pet?">What was the name of your first pet?</option>
+          <option value="What city were you born in?">What city were you born in?</option>
+          <option value="What is the name of your primary school?">What is the name of your primary school?</option>
+          <option value="What is your favorite food?">What is your favorite food?</option>
+        </select>
+      </div>
+      <div style="margin-bottom:14px">
+        <label class="form-label">Your Answer</label>
+        <input type="text" name="security_answer" class="form-input" placeholder="Your answer (case-insensitive)" required>
+      </div>
+      <button type="submit" class="btn btn-gold btn-block btn-lg mt-2" id="submitBtn">
+        ✦ Create Account
+      </button>
+    </form>
+
+    <div class="divider-text mt-3 mb-3"><span>Already have an account?</span></div>
+    <a href="/" class="btn btn-outline btn-block">Sign In</a>
+
+    <p style="text-align:center; font-size:0.75rem; color:var(--text-dim); margin-top:20px;">
+      By registering, you agree to our Terms of Service and Privacy Policy.
+    </p>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function togglePass(id) {
+  const el = document.getElementById(id);
+  el.type = el.type === 'password' ? 'text' : 'password';
+}
+
+function checkStrength(val) {
+  const fill = document.getElementById('strengthFill');
+  const text = document.getElementById('strengthText');
+  let score = 0;
+  if (val.length >= 6) score++;
+  if (val.length >= 10) score++;
+  if (/[A-Z]/.test(val)) score++;
+  if (/[0-9]/.test(val)) score++;
+  if (/[^A-Za-z0-9]/.test(val)) score++;
+  const levels = [
+    { w: '20%', c: 'var(--danger)', t: 'Very weak' },
+    { w: '40%', c: 'var(--warning)', t: 'Weak' },
+    { w: '60%', c: 'var(--warning)', t: 'Fair' },
+    { w: '80%', c: 'var(--success)', t: 'Strong' },
+    { w: '100%', c: 'var(--success)', t: 'Very strong ✓' },
+  ];
+  const lvl = levels[Math.min(score - 1, 4)] || { w: '0%', c: '', t: '' };
+  fill.style.width = lvl.w;
+  fill.style.background = lvl.c;
+  text.textContent = lvl.t;
+  text.style.color = lvl.c;
+}
+
+document.getElementById('registerForm').addEventListener('submit', function(e) {
+  const pass = document.getElementById('regPass').value;
+  const confirm = document.getElementById('confirmPass').value;
+  if (pass !== confirm) {
+    e.preventDefault();
+    document.getElementById('confirmPass').style.borderColor = 'var(--danger)';
+    document.getElementById('confirmPass').focus();
+    // Show inline error
+    let err = document.getElementById('passErr');
+    if (!err) {
+      err = document.createElement('div');
+      err.id = 'passErr';
+      err.style.cssText = 'color:var(--danger);font-size:0.78rem;margin-top:4px;';
+      err.textContent = 'Passwords do not match';
+      document.getElementById('confirmPass').after(err);
+    }
+  }
+});
+</script>
+{% endblock %}

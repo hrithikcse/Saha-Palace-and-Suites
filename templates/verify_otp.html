@@ -1,0 +1,185 @@
+{% extends "base.html" %}
+{% block content %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Verify OTP — Saha Palace and Suites</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+    <style>
+        .otp-wrapper {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #1a1035 0%, #2d1b69 50%, #1a1035 100%);
+            padding: 20px;
+        }
+        .otp-card {
+            background: rgba(255,255,255,0.05);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 24px;
+            padding: 48px 40px;
+            width: 100%;
+            max-width: 440px;
+            box-shadow: 0 32px 64px rgba(0,0,0,0.4);
+            text-align: center;
+        }
+        .otp-icon {
+            width: 72px;
+            height: 72px;
+            background: linear-gradient(135deg, #5e47a1, #e84393);
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 24px;
+            font-size: 32px;
+        }
+        .otp-card h2 {
+            color: #fff;
+            font-size: 26px;
+            font-weight: 700;
+            margin: 0 0 8px;
+        }
+        .otp-card p {
+            color: rgba(255,255,255,0.6);
+            font-size: 14px;
+            margin: 0 0 32px;
+            line-height: 1.6;
+        }
+        .flash-msg {
+            padding: 12px 16px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            font-size: 14px;
+            font-weight: 500;
+        }
+        .flash-danger { background: rgba(239,68,68,0.15); color: #f87171; border: 1px solid rgba(239,68,68,0.3); }
+        .flash-success { background: rgba(34,197,94,0.15); color: #4ade80; border: 1px solid rgba(34,197,94,0.3); }
+        .flash-info { background: rgba(59,130,246,0.15); color: #60a5fa; border: 1px solid rgba(59,130,246,0.3); }
+        .otp-inputs {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-bottom: 28px;
+        }
+        .otp-inputs input {
+            width: 52px;
+            height: 56px;
+            text-align: center;
+            font-size: 22px;
+            font-weight: 700;
+            background: rgba(255,255,255,0.07);
+            border: 2px solid rgba(255,255,255,0.15);
+            border-radius: 12px;
+            color: #fff;
+            outline: none;
+            transition: all 0.2s;
+        }
+        .otp-inputs input:focus {
+            border-color: #5e47a1;
+            background: rgba(94,71,161,0.2);
+            box-shadow: 0 0 0 4px rgba(94,71,161,0.2);
+        }
+        input[name="otp"] {
+            display: none;
+        }
+        .btn-verify {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, #5e47a1, #e84393);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            letter-spacing: 0.5px;
+        }
+        .btn-verify:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(94,71,161,0.4);
+        }
+        .resend-link {
+            margin-top: 20px;
+            color: rgba(255,255,255,0.5);
+            font-size: 13px;
+        }
+        .resend-link a {
+            color: #a78bfa;
+            text-decoration: none;
+            font-weight: 500;
+        }
+        .resend-link a:hover { text-decoration: underline; }
+        .brand {
+            color: rgba(255,255,255,0.4);
+            font-size: 12px;
+            margin-top: 24px;
+        }
+        .brand span { color: #a78bfa; font-weight: 600; }
+    </style>
+</head>
+<body>
+<div class="otp-wrapper">
+    <div class="otp-card">
+        <div class="otp-icon">📧</div>
+        <h2>Check Your Email</h2>
+        <p>We've sent a 6-digit verification code to your email address. Enter it below to activate your account.</p>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="flash-msg flash-{{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <form action="/verify_otp" method="POST" id="otpForm">
+            <div class="otp-inputs">
+                <input type="text" class="otp-digit" maxlength="1" inputmode="numeric" pattern="[0-9]">
+                <input type="text" class="otp-digit" maxlength="1" inputmode="numeric" pattern="[0-9]">
+                <input type="text" class="otp-digit" maxlength="1" inputmode="numeric" pattern="[0-9]">
+                <input type="text" class="otp-digit" maxlength="1" inputmode="numeric" pattern="[0-9]">
+                <input type="text" class="otp-digit" maxlength="1" inputmode="numeric" pattern="[0-9]">
+                <input type="text" class="otp-digit" maxlength="1" inputmode="numeric" pattern="[0-9]">
+            </div>
+            <input type="text" name="otp" id="hiddenOtp" required>
+            <button type="submit" class="btn-verify">✓ Verify & Create Account</button>
+        </form>
+
+        <div class="resend-link">
+            Didn't receive the code? <a href="/register">Try again</a>
+        </div>
+        <div class="brand">Secured by <span>Saha Palace and Suites</span></div>
+    </div>
+</div>
+
+<script>
+    const digits = document.querySelectorAll('.otp-digit');
+    const hidden = document.getElementById('hiddenOtp');
+
+    digits.forEach((input, i) => {
+        input.addEventListener('input', () => {
+            input.value = input.value.replace(/[^0-9]/g, '');
+            if (input.value && i < digits.length - 1) digits[i+1].focus();
+            hidden.value = Array.from(digits).map(d => d.value).join('');
+        });
+        input.addEventListener('keydown', (e) => {
+            if (e.key === 'Backspace' && !input.value && i > 0) digits[i-1].focus();
+        });
+        input.addEventListener('paste', (e) => {
+            e.preventDefault();
+            const text = e.clipboardData.getData('text').replace(/[^0-9]/g, '').slice(0,6);
+            text.split('').forEach((ch, idx) => { if (digits[idx]) digits[idx].value = ch; });
+            hidden.value = text;
+            if (digits[text.length - 1]) digits[text.length - 1].focus();
+        });
+    });
+</script>
+</body>
+</html>
+{% endblock %}

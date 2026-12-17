@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Manage Users — Admin{% endblock %}
+{% block head %}
+<style>
+  .admin-page { padding: 90px 0 60px; }
+  .user-table { background: var(--card); border: 1px solid var(--glass-border); border-radius: var(--radius); overflow: hidden; }
+  .user-table table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
+  .user-table th { padding: 12px 16px; background: var(--surface); color: var(--text-muted); font-size: 0.78rem; text-transform: uppercase; text-align: left; }
+  .user-table td { padding: 12px 16px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  .user-avatar { width: 32px; height: 32px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.8rem; color: #fff; margin-right: 8px; }
+  .banned-row { opacity: 0.5; }
+  .admin-nav { display: flex; gap: 10px; margin-bottom: 24px; flex-wrap: wrap; }
+  .admin-nav a { padding: 7px 16px; border-radius: var(--radius-sm); border: 1px solid var(--border); font-size: 0.875rem; color: var(--text); text-decoration: none; transition: var(--transition); }
+  .admin-nav a:hover, .admin-nav a.active { border-color: var(--gold); color: var(--gold); }
+</style>
+{% endblock %}
+{% block content %}
+<div class="admin-page">
+  <div class="container">
+    <h1 style="margin-bottom:16px">👥 User Management</h1>
+    <div class="admin-nav">
+      <a href="/admin">📊 Overview</a>
+      <a href="/admin/users" class="active">👥 Users</a>
+      <a href="/admin/promos">🎟️ Promo Codes</a>
+      <a href="/feedbacks">⭐ Reviews</a>
+    </div>
+    <form method="GET" style="margin-bottom:16px;display:flex;gap:10px">
+      <input type="text" name="search" value="{{ search }}" placeholder="Search by name or email..." class="form-control" style="max-width:300px">
+      <button type="submit" class="btn btn-primary">Search</button>
+      {% if search %}<a href="/admin/users" class="btn">Clear</a>{% endif %}
+    </form>
+    <div class="user-table">
+      <table>
+        <thead>
+          <tr><th>User</th><th>Email</th><th>Phone</th><th>Points</th><th>Bookings</th><th>Spent</th><th>Joined</th><th>Action</th></tr>
+        </thead>
+        <tbody>
+          {% for u in users %}
+          <tr class="{{ 'banned-row' if u.is_banned else '' }}">
+            <td>
+              <div style="display:flex;align-items:center">
+                <div class="user-avatar" style="background:{{ u.avatar_color }}">{{ u.name[0].upper() }}</div>
+                <div>
+                  <div style="font-weight:600">{{ u.name }}</div>
+                  {% if u.is_banned %}<div style="font-size:0.75rem;color:#e84393">🚫 Banned</div>{% endif %}
+                </div>
+              </div>
+            </td>
+            <td>{{ u.email }}</td>
+            <td>{{ u.phone }}</td>
+            <td style="color:var(--gold);font-weight:700">{{ u.points }}</td>
+            <td>{{ user_stats[u.id].total_bookings }}</td>
+            <td>${{ "{:,.0f}".format(user_stats[u.id].total_spent) }}</td>
+            <td style="color:var(--text-muted);font-size:0.8rem">{{ u.created_at.strftime('%b %d, %Y') if u.created_at else 'N/A' }}</td>
+            <td>
+              <form method="POST" action="/admin/ban_user/{{ u.id }}">
+                <button type="submit" class="btn btn-sm" style="padding:3px 10px;font-size:0.75rem;{% if not u.is_banned %}background:rgba(232,67,147,0.15);color:#e84393;border-color:#e84393{% endif %}">
+                  {{ '✅ Unban' if u.is_banned else '🚫 Ban' }}
+                </button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+          {% if not users %}
+          <tr><td colspan="8" style="text-align:center;padding:32px;color:var(--text-muted)">No users found.</td></tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

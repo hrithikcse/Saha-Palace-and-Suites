@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Notifications — Saha Palace and Suites{% endblock %}
+{% block head %}
+<style>
+  .notif-page { padding: 90px 0 60px; }
+  .notif-card {
+    background: var(--card);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius);
+    padding: 18px 20px;
+    margin-bottom: 12px;
+    display: flex;
+    gap: 16px;
+    align-items: flex-start;
+    transition: var(--transition);
+  }
+  .notif-card:hover { border-color: var(--gold); }
+  .notif-icon { font-size: 1.6rem; flex-shrink: 0; width: 40px; text-align: center; }
+  .notif-body { flex: 1; }
+  .notif-title { font-weight: 700; margin-bottom: 4px; font-size: 0.95rem; }
+  .notif-msg { color: var(--text-muted); font-size: 0.875rem; line-height: 1.5; }
+  .notif-time { font-size: 0.75rem; color: var(--text-muted); margin-top: 6px; }
+  .notif-card.info { border-left: 3px solid var(--gold); }
+  .notif-card.success { border-left: 3px solid #2ec4b6; }
+  .notif-card.warning { border-left: 3px solid #f77f00; }
+  .notif-card.danger { border-left: 3px solid #e84393; }
+  .empty-state { text-align: center; padding: 60px 20px; color: var(--text-muted); }
+  .empty-state .empty-icon { font-size: 3rem; margin-bottom: 16px; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="notif-page">
+  <div class="container" style="max-width:700px">
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:28px">
+      <h1 style="margin:0">🔔 Notifications</h1>
+      <span class="badge" style="background:var(--gold);color:#000;border-radius:20px;padding:3px 10px;font-size:0.78rem">{{ notifications|length }}</span>
+    </div>
+    {% if notifications %}
+      {% for n in notifications %}
+      <div class="notif-card {{ n.type }}">
+        <div class="notif-icon">
+          {% if n.type == 'success' %}✅
+          {% elif n.type == 'warning' %}⚠️
+          {% elif n.type == 'danger' %}🚨
+          {% else %}ℹ️{% endif %}
+        </div>
+        <div class="notif-body">
+          <div class="notif-title">{{ n.title }}</div>
+          <div class="notif-msg">{{ n.message }}</div>
+          <div class="notif-time">{{ n.created_at.strftime('%b %d, %Y • %I:%M %p') }}</div>
+          {% if n.link %}
+          <a href="{{ n.link }}" class="btn btn-sm" style="margin-top:8px;padding:4px 12px;font-size:0.78rem">View →</a>
+          {% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    {% else %}
+      <div class="empty-state">
+        <div class="empty-icon">🔕</div>
+        <h3>No notifications yet</h3>
+        <p>You're all caught up! Notifications will appear here when there's activity on your account.</p>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

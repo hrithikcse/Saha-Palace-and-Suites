@@ -1,0 +1,315 @@
+{% extends "base.html" %}
+{% block title %}Saha Palace and Suites — Luxury Hotel Experience{% endblock %}
+
+{% block head %}
+<style>
+  body { padding-top: 0; }
+  .hero { padding-top: 70px; }
+  
+  .features-section {
+    padding: 80px 0;
+    background: var(--surface);
+    position: relative;
+    z-index: 1;
+  }
+  .feature-item {
+    text-align: center;
+    padding: 28px 20px;
+  }
+  .feature-icon {
+    font-size: 2.5rem;
+    margin-bottom: 14px;
+    display: block;
+  }
+  .feature-item h3 { font-size: 1.1rem; margin-bottom: 8px; }
+  .feature-item p { color: var(--text-muted); font-size: 0.875rem; line-height: 1.6; }
+
+  .rooms-preview {
+    padding: 80px 0;
+    position: relative;
+    z-index: 1;
+  }
+  .section-eyebrow {
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 12px;
+  }
+  .section-title { margin-bottom: 12px; }
+  .section-lead { color: var(--text-muted); max-width: 500px; }
+
+  .preview-card {
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    position: relative;
+    height: 280px;
+    cursor: pointer;
+    transition: var(--transition);
+  }
+  .preview-card:hover { transform: translateY(-6px); box-shadow: var(--shadow); }
+  .preview-card img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.5s; }
+  .preview-card:hover img { transform: scale(1.06); }
+  .preview-overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top, rgba(0,0,0,0.85) 0%, transparent 60%);
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding: 20px;
+  }
+  .preview-overlay h3 { color: white; margin-bottom: 4px; }
+  .preview-overlay .price-tag { color: var(--gold); font-size: 0.9rem; font-weight: 600; }
+
+  .auth-split {
+    display: grid;
+    grid-template-columns: 1fr 480px;
+    min-height: 100vh;
+  }
+  .auth-left {
+    display: flex;
+    align-items: center;
+    padding: 120px 60px 60px;
+    background: var(--surface);
+    position: relative;
+    overflow: hidden;
+  }
+  .auth-left::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: url('https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?w=900&q=80') center/cover;
+    opacity: 0.15;
+    pointer-events: none;
+  }
+  [data-theme="light"] .auth-left::before { opacity: 0.25; }
+  .auth-right {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 100px 40px 40px;
+    background: var(--card);
+    border-left: 1px solid var(--glass-border);
+  }
+  .auth-form-wrap { width: 100%; max-width: 360px; }
+  .auth-form-wrap h2 { margin-bottom: 6px; }
+  .auth-form-wrap p { color: var(--text-muted); margin-bottom: 28px; font-size: 0.9rem; }
+
+  .testimonial-band {
+    padding: 60px 0;
+    background: var(--surface);
+    border-top: 1px solid var(--glass-border);
+    border-bottom: 1px solid var(--glass-border);
+    position: relative;
+    z-index: 1;
+    overflow: hidden;
+  }
+  .testimonial-scroll {
+    display: flex;
+    gap: 20px;
+    animation: marquee 30s linear infinite;
+    width: max-content;
+  }
+  .testimonial-scroll:hover { animation-play-state: paused; }
+  .t-card {
+    background: var(--card);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius);
+    padding: 20px 24px;
+    min-width: 300px;
+    max-width: 300px;
+  }
+  @keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+
+  @media (max-width: 900px) {
+    .auth-split { grid-template-columns: 1fr; }
+    .auth-left { display: none; }
+    .auth-right { padding: 100px 24px 40px; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="auth-split">
+  <!-- Left: Hero/Branding -->
+  <div class="auth-left">
+    <div style="position:relative; z-index:1;">
+      <div class="hero-eyebrow">Luxury Redefined</div>
+      <h1 style="color: var(--text); margin-bottom: 20px;">
+        Where Every Stay<br>Becomes a <span style="color:var(--gold);">Story</span>
+      </h1>
+      <p style="color:var(--text-muted); font-size:1rem; max-width:440px; margin-bottom:36px; line-height:1.7;">
+        Experience unparalleled luxury in the heart of the city. From our opulent suites to our world-class amenities, every detail is crafted for your comfort.
+      </p>
+      
+      <div style="display:flex; gap:24px; flex-wrap:wrap;">
+        <div>
+          <div style="font-family:'Playfair Display',serif; font-size:1.8rem; color:var(--gold); font-weight:700;">{{ total_users or '0' }}+</div>
+          <div style="color:var(--text-muted); font-size:0.82rem; margin-top:2px;">Happy Guests</div>
+        </div>
+        <div style="width:1px; background:var(--border);"></div>
+        <div>
+          <div style="font-family:'Playfair Display',serif; font-size:1.8rem; color:var(--gold); font-weight:700;">{{ avg_rating }}★</div>
+          <div style="color:var(--text-muted); font-size:0.82rem; margin-top:2px;">Average Rating</div>
+        </div>
+        <div style="width:1px; background:var(--border);"></div>
+        <div>
+          <div style="font-family:'Playfair Display',serif; font-size:1.8rem; color:var(--gold); font-weight:700;">{{ total_bookings or '0' }}+</div>
+          <div style="color:var(--text-muted); font-size:0.82rem; margin-top:2px;">Bookings Made</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right: Login Form -->
+  <div class="auth-right">
+    <div class="auth-form-wrap fade-in">
+      <h2 class="font-serif">Welcome Back</h2>
+      <p>Sign in to your account to manage bookings & rewards</p>
+
+      <form action="/login" method="POST">
+        <div class="form-group">
+          <label class="form-label">Email Address</label>
+          <input type="email" name="email" class="form-input" placeholder="you@example.com" required autofocus>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Password</label>
+          <div style="position:relative;">
+            <input type="password" name="password" id="loginPass" class="form-input" placeholder="••••••••" required>
+            <button type="button" onclick="togglePass('loginPass')" style="position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:var(--text-muted);font-size:1rem;">👁</button>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-gold btn-block btn-lg" style="margin-top:4px;">
+          ✦ Sign In
+        </button>
+      </form>
+
+      <div style="text-align:right;margin:8px 0 4px"><a href="/reset_password" style="font-size:0.8rem;color:var(--text-muted)">Forgot password?</a></div>
+      <div class="divider-text mt-3 mb-3">
+        <span>New to Travel Ease?</span>
+      </div>
+      
+      <a href="/register" class="btn btn-outline btn-block btn-lg">
+        Create Free Account
+      </a>
+
+      <div class="mt-3" style="text-align:center; color:var(--text-dim); font-size:0.78rem;">
+        🔒 Your data is secure and encrypted
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Features Band -->
+<section class="features-section">
+  <div class="container">
+    <div style="text-align:center; margin-bottom:48px;">
+      <div class="section-eyebrow">Why Choose Us</div>
+      <h2>The Travel Ease <span style="color:var(--gold);">Difference</span></h2>
+    </div>
+    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(180px,1fr)); gap:16px;">
+      <div class="feature-item card card-hover">
+        <span class="feature-icon">🏆</span>
+        <h3>Reward Points</h3>
+        <p>Earn points on every booking. Redeem for discounts up to 20% on your next stay.</p>
+      </div>
+      <div class="feature-item card card-hover">
+        <span class="feature-icon">🤖</span>
+        <h3>AI Concierge</h3>
+        <p>24/7 intelligent chatbot powered by Claude AI for instant assistance.</p>
+      </div>
+      <div class="feature-item card card-hover">
+        <span class="feature-icon">💳</span>
+        <h3>Flexible Payments</h3>
+        <p>Pay with card, Bkash, or Nagad. Secure, fast, and hassle-free transactions.</p>
+      </div>
+      <div class="feature-item card card-hover">
+        <span class="feature-icon">⭐</span>
+        <h3>Verified Reviews</h3>
+        <p>Real reviews from real guests. We believe in 100% transparency.</p>
+      </div>
+      <div class="feature-item card card-hover" style="grid-column:span 1;">
+        <span class="feature-icon">📅</span>
+        <h3>Multi-Night Stays</h3>
+        <p>Book for multiple nights and multiply your reward points with every night.</p>
+      </div>
+      <div class="feature-item card card-hover" style="grid-column:span 1;">
+        <span class="feature-icon">❤️</span>
+        <h3>Wishlist</h3>
+        <p>Save your favorite rooms and book later with one click.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Room Previews -->
+<section class="rooms-preview">
+  <div class="container">
+    <div class="flex-between mb-4 wrap gap-2">
+      <div>
+        <div class="section-eyebrow">Our Accommodations</div>
+        <h2 class="section-title">Rooms Crafted for <span style="color:var(--gold);">Comfort</span></h2>
+        <p class="section-lead">From cozy standard rooms to opulent suites — find your perfect retreat.</p>
+      </div>
+      <a href="/rooms" class="btn btn-outline">View All Rooms →</a>
+    </div>
+    <div class="grid-3">
+      <div class="preview-card">
+        <img src="https://images.unsplash.com/photo-1631049307264-da0ec9d70304?w=600&q=80" alt="Standard Room">
+        <div class="preview-overlay">
+          <h3>Standard Room</h3>
+          <span class="price-tag">From $100 / night</span>
+        </div>
+      </div>
+      <div class="preview-card">
+        <img src="https://images.unsplash.com/photo-1611892440504-42a792e24d32?w=600&q=80" alt="Deluxe Room">
+        <div class="preview-overlay">
+          <h3>Deluxe Room</h3>
+          <span class="price-tag">From $150 / night</span>
+        </div>
+      </div>
+      <div class="preview-card">
+        <img src="https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?w=600&q=80" alt="Suite">
+        <div class="preview-overlay">
+          <h3>Luxury Suite</h3>
+          <span class="price-tag">From $250 / night</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Testimonials -->
+<section class="testimonial-band">
+  <div class="testimonial-scroll" id="testimScroll">
+    {% set testimonials = [
+      {"name": "Sarah M.", "text": "Absolutely stunning! The suite was beyond my expectations. Worth every penny.", "rating": 5},
+      {"name": "James K.", "text": "The AI concierge was incredibly helpful. Booked a deluxe room and loved it!", "rating": 5},
+      {"name": "Priya S.", "text": "Clean, elegant, and the reward points program is fantastic. Already booked again!", "rating": 5},
+      {"name": "Ahmed R.", "text": "Seamless booking experience. The staff and facilities are world-class.", "rating": 5},
+      {"name": "Li Wei", "text": "Best hotel stay I've had in years. The rooftop pool is incredible!", "rating": 5},
+      {"name": "Maria L.", "text": "The loyalty rewards made my second stay 20% cheaper. Love this place!", "rating": 5},
+    ] %}
+    {% for _ in range(2) %}
+      {% for t in testimonials %}
+      <div class="t-card">
+        <div class="stars mb-2">{{ '★' * t.rating }}</div>
+        <p style="color:var(--text-muted); font-size:0.875rem; margin-bottom:14px; font-style:italic;">"{{ t.text }}"</p>
+        <div style="font-weight:600; font-size:0.85rem; color:var(--text);">— {{ t.name }}</div>
+      </div>
+      {% endfor %}
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function togglePass(id) {
+  const el = document.getElementById(id);
+  el.type = el.type === 'password' ? 'text' : 'password';
+}
+</script>
+{% endblock %}
