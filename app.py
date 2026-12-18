@@ -17,7 +17,7 @@ from flask import Flask, render_template, request, redirect, flash, session, jso
 from flask_sqlalchemy import SQLAlchemy
 from flask_mail import Mail, Message
 from sqlalchemy import text
-from werkzeug.security import generate_password_hash, check_password_hash  # CHANGED: added for password hashing
+from werkzeug.security import generate_password_hash, check_password_hash
 from datetime import datetime, timedelta, date
 import os
 import json
@@ -111,13 +111,13 @@ class User(db.Model):
     name = db.Column(db.String(100), nullable=False)
     email = db.Column(db.String(100), unique=True, nullable=False)
     phone = db.Column(db.String(15), nullable=False)
-    password = db.Column(db.String(255), nullable=False)  # CHANGED: widened to 255 to fit hashed value
+    password = db.Column(db.String(255), nullable=False)
     points = db.Column(db.Integer, default=0)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     avatar_color = db.Column(db.String(20), default="#5e47a1")
     is_admin = db.Column(db.Boolean, default=False)
     security_question = db.Column(db.String(200), nullable=True)
-    security_answer = db.Column(db.String(255), nullable=True)  # CHANGED: widened to fit hashed value
+    security_answer = db.Column(db.String(255), nullable=True)
     is_banned = db.Column(db.Boolean, default=False)
 
 class Booking(db.Model):
@@ -233,7 +233,6 @@ with app.app_context():
             _TRUE = "1" if _IS_SQLITE else "true"
             admin = conn.execute(text("SELECT id FROM \"user\" WHERE email='admin@sahapalace.com'")).fetchone()
             if not admin:
-                # CHANGED: admin password is now hashed before being inserted
                 _admin_pw_hash = generate_password_hash("admin123")
                 conn.execute(text("""INSERT INTO "user" (name,email,phone,password,points,avatar_color,is_admin)
                     VALUES (:name,:email,:phone,:password,:points,:avatar_color,:is_admin)"""),
@@ -250,13 +249,34 @@ with app.app_context():
                     ('SUITE15', 15, 'Suite lovers discount'),
                     ('STUDENT5', 5, 'Student discount'),
                 ]:
-                    # CHANGED: parameterized query instead of f-string interpolation (SQL injection hardening)
+
                     conn.execute(text("""INSERT INTO promo_code (code,discount_percent,max_uses,used_count,is_active,description)
                         VALUES (:code,:disc,200,0,:is_active,:desc)"""),
                         {"code": code, "disc": disc, "is_active": True if not _IS_SQLITE else 1, "desc": desc})
                 conn.commit()
     except Exception as e:
         print("Seeding note:", e)
+
+    # --- One-time safety net: migrate any leftover plaintext passwords to hashed ones.
+    # Werkzeug hashes always start with "scrypt:" or "pbkdf2:" — anything else is
+    # plaintext left over from before hashing was added, so we hash it in place.
+    # This runs on every startup but only touches rows that still need it, so it's
+    # safe to leave in permanently (no public route, no way for anyone to trigger it).
+    try:
+        users_to_fix = User.query.all()
+        fixed_any = False
+        for u in users_to_fix:
+            if u.password and not (u.password.startswith("scrypt:") or u.password.startswith("pbkdf2:")):
+                u.password = generate_password_hash(u.password)
+                fixed_any = True
+            if u.security_answer and not (u.security_answer.startswith("scrypt:") or u.security_answer.startswith("pbkdf2:")):
+                u.security_answer = generate_password_hash(u.security_answer)
+                fixed_any = True
+        if fixed_any:
+            db.session.commit()
+            print("Migrated plaintext passwords/security answers to hashed form.")
+    except Exception as e:
+        print("Password migration note:", e)
 
 
 # ─────────────────────────── DATA ───────────────────────────
@@ -471,10 +491,10 @@ def verify_otp():
             temp = session.get("temp_user")
             colors = ["#5e47a1", "#e84393", "#00b4d8", "#2ec4b6", "#f77f00"]
             user = User(name=temp['name'], email=temp['email'],
-                        password=generate_password_hash(temp['password']),  # CHANGED: hash before storing
+                        password=generate_password_hash(temp['password']),
                         phone=temp['phone'], avatar_color=random.choice(colors),
                         security_question=temp['sec_q'],
-                        security_answer=generate_password_hash(temp['sec_a']) if temp['sec_a'] else None)  # CHANGED: hash security answer
+                        security_answer=generate_password_hash(temp['sec_a']) if temp['sec_a'] else None)
             db.session.add(user)
             db.session.commit()
             add_notification(user.id, "Welcome to Saha Palace and Suites! 🎉",
@@ -495,7 +515,7 @@ def login():
     email = request.form.get("email", "").strip().lower()
     password = request.form.get("password", "")
     user = User.query.filter_by(email=email).first()
-    if user and check_password_hash(user.password, password):  # CHANGED: compare using hash, not ==
+    if user and check_password_hash(user.password, password):
         if user.is_banned:
             flash("Your account has been suspended. Contact support.", "danger")
             return redirect("/")
@@ -565,14 +585,14 @@ def update():
         user.phone = new_phone
         new_pass = request.form.get("password", "")
         if new_pass and len(new_pass) >= 6:
-            user.password = generate_password_hash(new_pass)  # CHANGED: hash before storing
+            user.password = generate_password_hash(new_pass)
         new_color = request.form.get("avatar_color", "")
         if new_color:
             user.avatar_color = new_color
         sec_q = request.form.get("security_question", "").strip()
         sec_a = request.form.get("security_answer", "").strip().lower()
         if sec_q: user.security_question = sec_q
-        if sec_a: user.security_answer = generate_password_hash(sec_a)  # CHANGED: hash before storing
+        if sec_a: user.security_answer = generate_password_hash(sec_a)
         db.session.commit()
         session["user_name"] = user.name
         flash("Profile updated successfully! ✅", "success")
@@ -1045,7 +1065,6 @@ def reset_password():
             email = session.get("reset_email", "")
             answer = request.form.get("security_answer", "").strip().lower()
             user = User.query.filter_by(email=email).first()
-            # CHANGED: compare against hashed security answer
             if not user or not user.security_answer or not check_password_hash(user.security_answer, answer):
                 flash("Incorrect answer.", "danger")
                 return redirect("/reset_password")
@@ -1061,7 +1080,7 @@ def reset_password():
                 return render_template("reset_password.html", step="3")
             user = User.query.filter_by(email=email).first()
             if user:
-                user.password = generate_password_hash(new_pass)  # CHANGED: hash before storing
+                user.password = generate_password_hash(new_pass)
                 db.session.commit()
             session.pop("reset_email", None)
             session.pop("reset_verified", None)
@@ -1327,6 +1346,5 @@ def complete_booking(booking_id):
 app.jinja_env.globals['now'] = datetime.utcnow
 
 if __name__ == "__main__":
-    # CHANGED: debug mode now controlled by env var, defaults to off (safer for accidental prod runs)
     _debug_mode = os.environ.get("FLASK_DEBUG", "0").strip() in ("1", "true", "True")
     app.run(debug=_debug_mode, port=5000)
