@@ -4,3 +4,4 @@ flask_mail
 python-dotenv
 psycopg2-binary
 gunicorn
+requests

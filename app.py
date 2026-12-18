@@ -64,6 +64,42 @@ app.config['MAIL_PASSWORD'] = os.environ.get('MAIL_PASSWORD', '')
 app.config['MAIL_DEFAULT_SENDER'] = os.environ.get('MAIL_USERNAME', '')
 mail = Mail(app)
 
+
+def _send_email_via_brevo(to_email, subject, body_text):
+    """Send an email via the Brevo (Sendinblue) HTTP API.
+
+    Render's free tier blocks outbound SMTP ports (587/465/25), so sending mail
+    via smtplib (Gmail SMTP) hangs forever and crashes the gunicorn worker.
+    Brevo's API runs over plain HTTPS (port 443), which is never blocked.
+    Requires env var BREVO_API_KEY, and the "From" address must be a verified
+    sender in your Brevo account (Settings -> Senders & IP).
+    """
+    import requests as _requests
+
+    api_key = os.environ.get("BREVO_API_KEY", "").strip()
+    sender_email = os.environ.get("MAIL_USERNAME", "").strip()
+
+    if not api_key:
+        raise RuntimeError("BREVO_API_KEY is not set in environment variables.")
+
+    resp = _requests.post(
+        "https://api.brevo.com/v3/smtp/email",
+        headers={
+            "accept": "application/json",
+            "api-key": api_key,
+            "content-type": "application/json",
+        },
+        json={
+            "sender": {"name": "Saha Palace and Suites", "email": sender_email},
+            "to": [{"email": to_email}],
+            "subject": subject,
+            "textContent": body_text,
+        },
+        timeout=20,
+    )
+    if resp.status_code not in (200, 201):
+        raise RuntimeError(f"Brevo API error {resp.status_code}: {resp.text}")
+
 db = SQLAlchemy(app)
 
 
@@ -385,11 +421,12 @@ def register():
         session['otp_expires_at'] = (datetime.utcnow() + timedelta(minutes=10)).isoformat()
 
         try:
-            msg = Message('Verify your Saha Palace and Suites Account',
-                          recipients=[email])
-            msg.body = (f"Hello {name},\n\nYour OTP verification code is: {otp}\n\n"
-                        f"This code expires in 10 minutes.\n\n— Saha Palace and Suites Team")
-            mail.send(msg)
+            _send_email_via_brevo(
+                to_email=email,
+                subject='Verify your Saha Palace and Suites Account',
+                body_text=(f"Hello {name},\n\nYour OTP verification code is: {otp}\n\n"
+                           f"This code expires in 10 minutes.\n\n— Saha Palace and Suites Team"),
+            )
             flash("An OTP has been sent to your email. Please verify.", "info")
             return redirect(url_for('verify_otp'))
         except Exception as e:
