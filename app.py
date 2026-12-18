@@ -252,6 +252,20 @@ with app.app_context():
         except Exception as e:
             print("Migration note:", e)
 
+    # --- Postgres-only migration: widen hash columns that may have been created
+    # too narrow (e.g. VARCHAR(100)) in an older deploy, before password/
+    # security_answer hashing produced long scrypt/pbkdf2 strings (130-150+ chars).
+    # This runs on every startup but is a no-op once the columns are already wide
+    # enough, so it's safe to leave in permanently.
+    if not _IS_SQLITE:
+        try:
+            with db.engine.connect() as conn:
+                conn.execute(text('ALTER TABLE "user" ALTER COLUMN password TYPE VARCHAR(255)'))
+                conn.execute(text('ALTER TABLE "user" ALTER COLUMN security_answer TYPE VARCHAR(255)'))
+                conn.commit()
+        except Exception as e:
+            print("Postgres column-width migration note:", e)
+
     # --- Seeding: runs on both SQLite and Postgres ---
     try:
         with db.engine.connect() as conn:
