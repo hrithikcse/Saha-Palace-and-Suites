@@ -34,6 +34,10 @@ if _DATABASE_URL:
     # Render/Supabase sometimes give "postgres://" — SQLAlchemy needs "postgresql://"
     if _DATABASE_URL.startswith("postgres://"):
         _DATABASE_URL = _DATABASE_URL.replace("postgres://", "postgresql://", 1)
+    # Force the psycopg2 driver explicitly — without this, SQLAlchemy can try to
+    # auto-pick the newer "psycopg" (v3) driver, which isn't installed, and crash.
+    if _DATABASE_URL.startswith("postgresql://"):
+        _DATABASE_URL = _DATABASE_URL.replace("postgresql://", "postgresql+psycopg2://", 1)
     _DB_URI = _DATABASE_URL
 else:
     _DB_URI = f"sqlite:///{os.path.join(_BASE_DIR, 'hotel_management.db')}"
@@ -1146,7 +1150,7 @@ def chat_api():
     messages = data.get("messages", [])
     sess_id = data.get("session_id", "anonymous")
 
-    system_prompt = f"""You are Luna 🌙, the friendly AI concierge for Travel Ease Hotel — Bangladesh's premier hotel chain across all 8 divisions and 64 districts.
+    system_prompt = f"""You are Luna 🌙, the friendly AI concierge for Saha Palace and Suites — Bangladesh's premier hotel chain across all 8 divisions and 64 districts.
 
 🏨 ROOMS: Standard $100/night | Deluxe $150/night | Suite $250/night
 🎁 REWARDS: 100pts=5% | 250pts=10% | 500pts=20%
@@ -1180,13 +1184,13 @@ Be warm, helpful, use emojis 😊. Answer any question!"""
         headers={
             "Content-Type": "application/json",
             "Authorization": f"Bearer {API_KEY}",
-            "X-Client-Name": "TravelEase"
+            "X-Client-Name": "SahaPalace"
         },
         method="POST"
     )
 
     try:
-        with urllib.request.urlopen(req, timeout=30) as resp:
+        with urllib.request.urlopen(req, timeout=60) as resp:
             result = json.loads(resp.read().decode("utf-8"))
             reply = result["text"]
             if "user_id" in session:
