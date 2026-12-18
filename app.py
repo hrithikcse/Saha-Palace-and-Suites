@@ -11,6 +11,12 @@ New Features Added:
   7. Room Comparison Feature
   8. PDF Invoice Download (HTML invoice page)
 pip install flask flask_sqlalchemy sqlalchemy
+
+SECURITY HARDENING (added):
+  - FLASK_SECRET_KEY no longer has a hardcoded production fallback.
+  - Default admin seed password is no longer hardcoded ("admin123").
+  - ADMIN_RESET_PASSWORD env var lets the owner force-reset the admin
+    password on startup (remove the env var after one successful reset).
 """
 
 from flask import Flask, render_template, request, redirect, flash, session, jsonify, url_for
@@ -23,6 +29,7 @@ import os
 import json
 import random
 import string
+import secrets
 from dotenv import load_dotenv
 load_dotenv()
 
@@ -54,7 +61,26 @@ if not _DB_URI.startswith("sqlite"):
         "pool_pre_ping": True,
         "pool_recycle": 280,
     }
-app.secret_key = os.environ.get("FLASK_SECRET_KEY", "saha_palace_secret_2025_ultra_secure")
+
+# --- SECURITY: Flask secret key ---
+# No hardcoded production fallback. In debug/dev mode only, we generate a
+# clearly-labeled insecure key so local development still works. In
+# production (FLASK_DEBUG not set to a truthy value) the app refuses to
+# start without FLASK_SECRET_KEY set in the environment.
+_SECRET_KEY = os.environ.get("FLASK_SECRET_KEY", "").strip()
+_DEBUG_MODE_FLAG = os.environ.get("FLASK_DEBUG", "0").strip() in ("1", "true", "True")
+if not _SECRET_KEY:
+    if _DEBUG_MODE_FLAG:
+        _SECRET_KEY = "dev-only-insecure-key-do-not-deploy"
+        print("⚠️  WARNING: FLASK_SECRET_KEY not set — using an insecure dev-only key. "
+              "Set FLASK_SECRET_KEY in your environment before deploying to production!")
+    else:
+        raise RuntimeError(
+            "FLASK_SECRET_KEY is not set. Set it in your environment "
+            "(e.g. Render dashboard -> Environment) before starting the app. "
+            "Generate one with: python -c \"import secrets; print(secrets.token_hex(32))\""
+        )
+app.secret_key = _SECRET_KEY
 
 # --- Email OTP Configuration ---
 app.config['MAIL_SERVER'] = 'smtp.gmail.com'
@@ -233,7 +259,19 @@ with app.app_context():
             _TRUE = "1" if _IS_SQLITE else "true"
             admin = conn.execute(text("SELECT id FROM \"user\" WHERE email='admin@sahapalace.com'")).fetchone()
             if not admin:
-                _admin_pw_hash = generate_password_hash("admin123")
+                # --- SECURITY: no hardcoded default admin password ---
+                # Set DEFAULT_ADMIN_PASSWORD in your environment to control the
+                # initial admin password. If it's not set, a random one-time
+                # password is generated and printed to the server logs ONCE —
+                # log in with it immediately and change it from /update.
+                _default_admin_pw = os.environ.get("DEFAULT_ADMIN_PASSWORD", "").strip()
+                if not _default_admin_pw:
+                    _default_admin_pw = secrets.token_urlsafe(12)
+                    print(f"⚠️  No DEFAULT_ADMIN_PASSWORD set — generated one-time admin "
+                          f"password: {_default_admin_pw}")
+                    print("    Log in with this once, then change it immediately from /update, "
+                          "or set DEFAULT_ADMIN_PASSWORD in your environment.")
+                _admin_pw_hash = generate_password_hash(_default_admin_pw)
                 conn.execute(text("""INSERT INTO "user" (name,email,phone,password,points,avatar_color,is_admin)
                     VALUES (:name,:email,:phone,:password,:points,:avatar_color,:is_admin)"""),
                     {"name": "Admin", "email": "admin@sahapalace.com", "phone": "01700000000",
@@ -277,6 +315,29 @@ with app.app_context():
             print("Migrated plaintext passwords/security answers to hashed form.")
     except Exception as e:
         print("Password migration note:", e)
+
+    # --- SECURITY: Admin password reset via environment variable ---
+    # Set ADMIN_RESET_PASSWORD in your environment (e.g. Render dashboard) to
+    # force-update the admin@sahapalace.com password on next startup.
+    # IMPORTANT: after it takes effect once, REMOVE the env variable — otherwise
+    # it will keep resetting the password back to this value on every restart,
+    # and leaving a plaintext password sitting in env vars is not great hygiene.
+    try:
+        _admin_reset_pw = os.environ.get("ADMIN_RESET_PASSWORD", "").strip()
+        if _admin_reset_pw:
+            if len(_admin_reset_pw) < 8:
+                print("⚠️  ADMIN_RESET_PASSWORD is too short (min 8 chars) — skipping reset.")
+            else:
+                admin_user = User.query.filter_by(email="admin@sahapalace.com").first()
+                if admin_user:
+                    admin_user.password = generate_password_hash(_admin_reset_pw)
+                    db.session.commit()
+                    print("✅ Admin password has been reset from ADMIN_RESET_PASSWORD env variable. "
+                          "Remove that env variable now so it doesn't reset again on next restart.")
+                else:
+                    print("⚠️  ADMIN_RESET_PASSWORD was set, but no admin@sahapalace.com user was found.")
+    except Exception as e:
+        print("Admin password reset note:", e)
 
 
 # ─────────────────────────── DATA ───────────────────────────
