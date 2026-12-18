@@ -45,6 +45,14 @@ else:
 app = Flask(__name__)
 app.config["SQLALCHEMY_DATABASE_URI"] = _DB_URI
 app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
+if not _DB_URI.startswith("sqlite"):
+    # Supabase's pooler can drop idle connections; pool_pre_ping checks a connection
+    # is alive before reusing it (avoids "SSL error: decryption failed or bad record mac"),
+    # and pool_recycle proactively discards connections older than 5 minutes.
+    app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {
+        "pool_pre_ping": True,
+        "pool_recycle": 280,
+    }
 app.secret_key = os.environ.get("FLASK_SECRET_KEY", "saha_palace_secret_2025_ultra_secure")
 
 # --- Email OTP Configuration ---
