@@ -1189,10 +1189,11 @@ def invoice_download(booking_id):
     district, rtype = parse_room_key(booking.room_type)
     room_info = ROOM_TYPES.get(rtype, {})
 
-    # Render the SAME invoice template to an HTML string first
-    html = render_template("invoice.html", booking=booking, user=user,
-                           district=district, rtype=rtype, room_info=room_info,
-                           pdf_mode=True)
+    # Render a dedicated, table-based PDF template. xhtml2pdf does not support
+    # flex/grid/gradients/box-shadow, which invoice.html relies on heavily, so
+    # reusing invoice.html directly produces a broken, multi-page layout.
+    html = render_template("invoice_pdf.html", booking=booking, user=user,
+                           district=district, rtype=rtype, room_info=room_info)
 
     try:
         from xhtml2pdf import pisa

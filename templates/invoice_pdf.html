@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<style>
+    /* xhtml2pdf-safe CSS: no flex, no grid, no gradients, no box-shadow, no border-radius on tables */
+    @page { size: A4; margin: 18mm 16mm; }
+    body { font-family: Helvetica, Arial, sans-serif; color: #1e1b4b; font-size: 11px; }
+    table { width: 100%; border-collapse: collapse; }
+    .header-table td { vertical-align: top; padding: 0; }
+    .hotel-name { font-size: 20px; font-weight: bold; color: #3b1d8b; }
+    .hotel-tagline { font-size: 10px; color: #6b7280; margin-top: 4px; }
+    .invoice-label { font-size: 9px; letter-spacing: 2px; color: #a855f7; text-transform: uppercase; }
+    .invoice-number { font-size: 18px; font-weight: bold; color: #7c3aed; margin: 2px 0; }
+    .invoice-date { font-size: 10px; color: #6b7280; }
+    .status-badge {
+        display: inline-block; padding: 3px 10px; font-size: 9px; font-weight: bold;
+        text-transform: uppercase; border: 1px solid #22c55e; color: #16a34a;
+    }
+    .color-bar { height: 3px; background-color: #7c3aed; margin: 14px 0 18px; }
+
+    .info-table { margin-bottom: 18px; }
+    .info-table td {
+        width: 50%; padding: 10px 14px; vertical-align: top;
+        border: 1px solid #e9e4f5;
+    }
+    .info-h { font-size: 8px; letter-spacing: 1.5px; color: #a855f7; text-transform: uppercase; font-weight: bold; }
+    .info-name { font-size: 13px; font-weight: bold; color: #0f0a1e; margin: 4px 0; }
+    .info-p { font-size: 10px; color: #6b7280; line-height: 1.5; }
+
+    .dates-table { margin-bottom: 18px; }
+    .dates-table td {
+        width: 50%; padding: 10px 14px; vertical-align: top;
+        background-color: #faf5ff; border: 1px solid #e9d5ff;
+    }
+    .date-label { font-size: 8px; letter-spacing: 1.5px; color: #a855f7; text-transform: uppercase; font-weight: bold; }
+    .date-val { font-size: 12px; font-weight: bold; color: #0f0a1e; margin: 3px 0; }
+    .date-sub { font-size: 9px; color: #9ca3af; }
+
+    .section-h { font-size: 9px; letter-spacing: 1.5px; color: #a855f7; text-transform: uppercase; font-weight: bold; margin-bottom: 8px; }
+
+    .booking-table { margin-bottom: 18px; }
+    .booking-table thead td {
+        background-color: #0f0a1e; color: #ffffff; font-size: 9px; font-weight: bold;
+        text-transform: uppercase; padding: 8px 10px;
+    }
+    .booking-table tbody td { padding: 10px; font-size: 10px; color: #374151; border-bottom: 1px solid #f0f0f5; }
+    .room-name { font-weight: bold; color: #0f0a1e; font-size: 12px; }
+    .room-loc { color: #7c3aed; font-size: 10px; }
+    .room-amenities { color: #9ca3af; font-size: 9px; }
+
+    .totals-table { width: 260px; float: right; margin-bottom: 20px; background-color: #faf5ff; border: 1px solid #e9d5ff; }
+    .totals-table td { padding: 6px 14px; font-size: 10px; color: #6b7280; }
+    .totals-table .grand td { font-size: 14px; font-weight: bold; color: #0f0a1e; padding-top: 10px; }
+    .totals-table .grand .amount { color: #7c3aed; font-size: 16px; }
+
+    .footer-table { clear: both; margin-top: 14px; }
+    .footer-table td {
+        width: 50%; background-color: #f9fafb; border: 1px solid #f0f0f5; padding: 10px 14px;
+    }
+    .footer-label { font-size: 8px; letter-spacing: 1.5px; color: #9ca3af; text-transform: uppercase; font-weight: bold; }
+    .footer-val { font-size: 12px; font-weight: bold; color: #0f0a1e; margin-top: 3px; }
+
+    .page-footer { margin-top: 24px; font-size: 9px; color: #9ca3af; text-align: center; border-top: 1px solid #e9e4f5; padding-top: 10px; }
+</style>
+</head>
+<body>
+
+    <table class="header-table">
+        <tr>
+            <td style="width:60%;">
+                <div class="hotel-name">Saha Palace &amp; Suites</div>
+                <div class="hotel-tagline">Bangladesh's Premier Luxury Hotel Chain</div>
+            </td>
+            <td style="width:40%; text-align:right;">
+                <div class="invoice-label">Invoice</div>
+                <div class="invoice-number">#{{ booking.booking_ref }}</div>
+                <div class="invoice-date">Issued: {{ booking.created_at.strftime('%B %d, %Y') }}</div>
+                <div style="margin-top:4px;"><span class="status-badge">{{ booking.status | upper }}</span></div>
+            </td>
+        </tr>
+    </table>
+    <div class="color-bar"></div>
+
+    <table class="info-table">
+        <tr>
+            <td>
+                <div class="info-h">Billed To</div>
+                <div class="info-name">{{ user.name }}</div>
+                <div class="info-p">{{ user.email }}</div>
+                <div class="info-p">{{ user.phone }}</div>
+            </td>
+            <td>
+                <div class="info-h">Property</div>
+                <div class="info-name">Saha Palace &amp; Suites {{ district }}</div>
+                <div class="info-p">{{ district }}, Bangladesh</div>
+                <div class="info-p">{{ room_info.get('size_sqft', 320) }} sqft &middot; {{ rtype }}</div>
+            </td>
+        </tr>
+    </table>
+
+    <table class="dates-table">
+        <tr>
+            <td>
+                <div class="date-label">Check-In</div>
+                <div class="date-val">
+                    {% if booking.check_in %}{{ booking.check_in.strftime('%b %d, %Y') }}{% else %}Flexible / Walk-in{% endif %}
+                </div>
+                <div class="date-sub">After 2:00 PM</div>
+            </td>
+            <td>
+                <div class="date-label">Check-Out</div>
+                <div class="date-val">
+                    {% if booking.check_out %}{{ booking.check_out.strftime('%b %d, %Y') }}{% else %}Flexible / Walk-in{% endif %}
+                </div>
+                <div class="date-sub">Before 12:00 PM</div>
+            </td>
+        </tr>
+    </table>
+
+    <div class="section-h">Booking Details</div>
+    <table class="booking-table">
+        <thead>
+            <tr>
+                <td style="width:46%;">Description</td>
+                <td style="width:16%; text-align:center;">Nights</td>
+                <td style="width:18%; text-align:center;">Rate/Night</td>
+                <td style="width:20%; text-align:right;">Amount</td>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td>
+                    <div class="room-name">{{ rtype }}</div>
+                    <div class="room-loc">{{ district }}, Bangladesh</div>
+                    <div class="room-amenities">{{ room_info.get('amenities', []) | join(' &middot; ') }}</div>
+                </td>
+                <td style="text-align:center;">{{ booking.nights or 1 }}</td>
+                <td style="text-align:center;">${{ room_info.get('price', 0) }}</td>
+                <td style="text-align:right; font-weight:bold;">${{ room_info.get('price', 0) * (booking.nights or 1) }}</td>
+            </tr>
+        </tbody>
+    </table>
+
+    {% set base = room_info.get('price', 0) * (booking.nights or 1) %}
+    <table class="totals-table">
+        <tr>
+            <td>Subtotal</td>
+            <td style="text-align:right;">${{ base }}</td>
+        </tr>
+        {% if booking.promo_code %}
+        <tr>
+            <td>Promo ({{ booking.promo_code }})</td>
+            <td style="text-align:right;">&minus;{{ booking.promo_discount | int }}%</td>
+        </tr>
+        {% endif %}
+        {% if booking.promo_discount and booking.promo_discount > 0 %}
+        <tr>
+            <td>Promo Savings</td>
+            <td style="text-align:right;">&minus;${{ (base * booking.promo_discount / 100) | int }}</td>
+        </tr>
+        {% endif %}
+        <tr class="grand">
+            <td>Total Paid</td>
+            <td style="text-align:right;" class="amount">${{ booking.price_paid | int }}</td>
+        </tr>
+    </table>
+
+    <table class="footer-table">
+        <tr>
+            <td>
+                <div class="footer-label">Payment Method</div>
+                <div class="footer-val">{{ booking.payment_method | upper }}</div>
+            </td>
+            <td>
+                <div class="footer-label">Loyalty Points Earned</div>
+                <div class="footer-val">+{{ (booking.nights or 1) * room_info.get('points_reward', 3) }} Points</div>
+            </td>
+        </tr>
+    </table>
+
+    <div class="page-footer">
+        &copy; 2026 Saha Palace &amp; Suites &mdash; All Rights Reserved &nbsp;|&nbsp; Crafted with luxury in mind by Hrithik Saha
+    </div>
+
+</body>
+</html>
