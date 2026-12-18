@@ -1,64 +1,73 @@
 # 🏨 Saha Palace and Suites
+
 ### Hotel Management System
 
-A full-featured hotel booking and management web application built with Flask and Python.
+A full-featured hotel booking and management web application built with Flask and Python, covering the complete guest journey — from browsing rooms and booking, to loyalty rewards, reviews, and an admin dashboard.
 
 ---
 
 ## ✨ Features
 
-- **User Authentication** — Register, Login, OTP Email Verification, Password Reset (Security Question)
-- **Room Booking** — Standard, Deluxe, and Suite rooms across all 8 divisions & 64 districts of Bangladesh
-- **Promo Code System** — Discount codes with expiry and usage limits
-- **Loyalty Points** — Earn points per booking, redeem for discounts
+- **User Authentication** — Registration with email OTP verification, secure login, and password recovery
+- **Room Booking** — Standard, Deluxe, and Suite room types across all 8 divisions & 64 districts of Bangladesh
+- **Promo Code System** — Discount codes with expiry dates and usage limits
+- **Loyalty Points Program** — Earn points per booking, redeem for discounts
 - **Booking Management** — View, cancel, and extend bookings
-- **Room Reviews** — Verified reviews (only for users who booked the room)
-- **Wishlist** — Save favorite rooms
-- **Smart Notifications** — In-app alert system
-- **PDF Invoice** — Download invoice for each booking
-- **AI Chatbot (Luna 🌙)** — Powered by Cohere API
-- **Admin Panel** — Manage users, bookings, promo codes, analytics
+- **Verified Room Reviews** — Reviews restricted to users who actually booked that room
+- **Wishlist** — Save favorite rooms for later
+- **In-App Notifications** — Real-time alerts for bookings, promos, and account activity
+- **PDF Invoice Generation** — Server-side PDF generation for downloadable booking invoices
+- **AI Concierge Chatbot (Luna 🌙)** — Conversational assistant powered by the Cohere API, answering guest questions about rooms, pricing, and policies
+- **Admin Dashboard** — User management, booking oversight, promo code administration, and analytics
 
 ---
 
 ## 🛠️ Tech Stack
 
-| Layer | Technology |
-|-------|-----------|
-| Backend | Python, Flask |
-| Database | SQLite + SQLAlchemy |
-| Frontend | HTML, CSS, Jinja2 |
-| Email | Flask-Mail (Gmail SMTP) |
-| AI Chatbot | Cohere API |
-| Auth | Session-based + OTP |
+| Layer      | Technology                                 |
+| ---------- | ------------------------------------------- |
+| Backend    | Python, Flask                              |
+| Database   | SQLite (development) / PostgreSQL (production) |
+| ORM        | SQLAlchemy                                 |
+| Frontend   | HTML, CSS, Jinja2                          |
+| Email      | Transactional email API for OTP delivery   |
+| AI Chatbot | Cohere API                                 |
+| Auth       | Session-based authentication with OTP verification |
 
 ---
 
-## ⚙️ Installation & Setup
+## 🏗️ Architecture Highlights
+
+- **Environment-based configuration** — secrets and credentials are managed entirely through environment variables, with no sensitive defaults committed to source control
+- **Dual database support** — runs on SQLite for local development and seamlessly switches to PostgreSQL in production via a connection string
+- **Resilient email delivery** — uses an HTTP-based transactional email provider to ensure reliable delivery across different hosting environments
+- **Self-healing data migrations** — automatically applies lightweight schema migrations on startup, so the app stays compatible across versions without manual database intervention
+- **Password hashing** — all credentials are hashed using industry-standard algorithms (Werkzeug/PBKDF2 & scrypt), never stored in plaintext
+
+---
+
+## ⚙️ Getting Started
 
 ### 1. Clone the repository
-```bash
+
+```
 git clone https://github.com/hrithikcse/Saha-Palace-and-Suites
 cd Saha-Palace-and-Suites
 ```
 
 ### 2. Install dependencies
-```bash
-pip install flask flask_sqlalchemy flask_mail python-dotenv
+
+```
+pip install -r requirements.txt
 ```
 
-### 3. Create `.env` file
-Create a `.env` file in the root directory:
-```
-FLASK_SECRET_KEY=your_secret_key_here
-MAIL_USERNAME=your_email@gmail.com
-MAIL_PASSWORD=your_gmail_app_password
-COHERE_API_KEY=your_cohere_api_key
-FLASK_DEBUG=0
-```
+### 3. Configure environment variables
+
+Create a `.env` file in the project root with your own configuration values (secret key, database connection, email provider credentials, and Cohere API key).
 
 ### 4. Run the app
-```bash
+
+```
 python app.py
 ```
 
@@ -66,23 +75,14 @@ Visit: `http://localhost:5000`
 
 ---
 
-## 🔑 Default Admin Login
+## 🏷️ Sample Promo Codes
 
-| Field | Value |
-|-------|-------|
-| Email | admin@sahapalace.com |
-| Password | Contact developer |
-
----
-
-## 🏷️ Default Promo Codes
-
-| Code | Discount |
-|------|---------|
-| WELCOME10 | 10% |
-| SUMMER25 | 25% |
-| SUITE15 | 15% |
-| STUDENT5 | 5% |
+| Code      | Discount |
+| --------- | -------- |
+| WELCOME10 | 10%      |
+| SUMMER25  | 25%      |
+| SUITE15   | 15%      |
+| STUDENT5  | 5%       |
 
 ---
 
