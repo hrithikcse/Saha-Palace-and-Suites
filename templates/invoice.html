@@ -390,8 +390,13 @@
 <div class="invoice-wrapper">
     <div class="top-actions">
         <a href="/bookings" class="back-btn">← Back to Bookings</a>
-        <div class="print-btn">
-            <button onclick="printInvoice()">🖨️ Download / Print PDF</button>
+        <div class="print-btn" style="display:flex; gap:10px;">
+            {% if not pdf_mode %}
+            <a href="/invoice/{{ booking.id }}/download" style="text-decoration:none;">
+                <button type="button">📥 Download PDF</button>
+            </a>
+            <button onclick="printInvoice()">🖨️ Print</button>
+            {% endif %}
         </div>
     </div>
 

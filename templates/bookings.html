@@ -196,6 +196,7 @@
             <a href="/extend_booking/{{ b.id }}" class="btn btn-sm" style="padding:4px 10px;font-size:0.75rem;border-color:var(--gold);color:var(--gold)">📅 Extend</a>
             {% endif %}
             <a href="/invoice/{{ b.id }}" class="btn btn-sm" style="padding:4px 10px;font-size:0.75rem">🧾 Invoice</a>
+            <a href="/invoice/{{ b.id }}/download" class="btn btn-sm" style="padding:4px 10px;font-size:0.75rem;border-color:#7c3aed;color:#7c3aed">📥 PDF</a>
             {% if not b.review_submitted %}
             <a href="/feedback?booking_id={{ b.id }}&room_type={{ b.room_type.split(' — ')[1] if ' — ' in b.room_type else b.room_type }}" class="btn btn-sm" style="padding:4px 10px;font-size:0.75rem;border-color:#2ec4b6;color:#2ec4b6">⭐ Review</a>
             {% endif %}

@@ -19,7 +19,7 @@ SECURITY HARDENING (added):
     password on startup (remove the env var after one successful reset).
 """
 
-from flask import Flask, render_template, request, redirect, flash, session, jsonify, url_for
+from flask import Flask, render_template, request, redirect, flash, session, jsonify, url_for, Response
 from flask_sqlalchemy import SQLAlchemy
 from flask_mail import Mail, Message
 from sqlalchemy import text
@@ -1176,6 +1176,44 @@ def invoice(booking_id):
     room_info = ROOM_TYPES.get(rtype, {})
     return render_template("invoice.html", booking=booking, user=user,
                            district=district, rtype=rtype, room_info=room_info)
+
+# ─────── NEW: ACTUAL PDF DOWNLOAD (xhtml2pdf — pure Python, no system deps) ───────
+@app.route("/invoice/<int:booking_id>/download")
+@login_required
+def invoice_download(booking_id):
+    booking = Booking.query.filter_by(id=booking_id, user_id=session["user_id"]).first()
+    if not booking:
+        flash("Invoice not found.", "danger")
+        return redirect("/bookings")
+    user = db.session.get(User, session["user_id"])
+    district, rtype = parse_room_key(booking.room_type)
+    room_info = ROOM_TYPES.get(rtype, {})
+
+    # Render the SAME invoice template to an HTML string first
+    html = render_template("invoice.html", booking=booking, user=user,
+                           district=district, rtype=rtype, room_info=room_info,
+                           pdf_mode=True)
+
+    try:
+        from xhtml2pdf import pisa
+        import io
+    except ImportError:
+        flash("PDF generation isn't available right now. Please contact the developer.", "danger")
+        return redirect(f"/invoice/{booking_id}")
+
+    pdf_buffer = io.BytesIO()
+    result = pisa.CreatePDF(src=html, dest=pdf_buffer, encoding="utf-8")
+    if result.err:
+        flash("Could not generate the PDF invoice. Please try again or view it on screen.", "danger")
+        return redirect(f"/invoice/{booking_id}")
+
+    pdf_buffer.seek(0)
+    filename = f"Invoice_{booking.booking_ref}.pdf"
+    return Response(
+        pdf_buffer.read(),
+        mimetype="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
 
 
 # ─────────────────────────── ADMIN PANEL ───────────────────────────
