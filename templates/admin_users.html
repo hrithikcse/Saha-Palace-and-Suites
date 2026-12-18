@@ -12,6 +12,7 @@
   .admin-nav { display: flex; gap: 10px; margin-bottom: 24px; flex-wrap: wrap; }
   .admin-nav a { padding: 7px 16px; border-radius: var(--radius-sm); border: 1px solid var(--border); font-size: 0.875rem; color: var(--text); text-decoration: none; transition: var(--transition); }
   .admin-nav a:hover, .admin-nav a.active { border-color: var(--gold); color: var(--gold); }
+  .action-cell { display: flex; gap: 6px; flex-wrap: wrap; }
 </style>
 {% endblock %}
 {% block content %}
@@ -53,11 +54,19 @@
             <td>${{ "{:,.0f}".format(user_stats[u.id].total_spent) }}</td>
             <td style="color:var(--text-muted);font-size:0.8rem">{{ u.created_at.strftime('%b %d, %Y') if u.created_at else 'N/A' }}</td>
             <td>
-              <form method="POST" action="/admin/ban_user/{{ u.id }}">
-                <button type="submit" class="btn btn-sm" style="padding:3px 10px;font-size:0.75rem;{% if not u.is_banned %}background:rgba(232,67,147,0.15);color:#e84393;border-color:#e84393{% endif %}">
-                  {{ '✅ Unban' if u.is_banned else '🚫 Ban' }}
-                </button>
-              </form>
+              <div class="action-cell">
+                <form method="POST" action="/admin/ban_user/{{ u.id }}">
+                  <button type="submit" class="btn btn-sm" style="padding:3px 10px;font-size:0.75rem;{% if not u.is_banned %}background:rgba(232,67,147,0.15);color:#e84393;border-color:#e84393{% endif %}">
+                    {{ '✅ Unban' if u.is_banned else '🚫 Ban' }}
+                  </button>
+                </form>
+                <form method="POST" action="/admin/delete_user/{{ u.id }}"
+                      onsubmit="return confirm('Permanently delete {{ u.name }}? This will also delete all their bookings, feedback, wishlist items and notifications. This cannot be undone.');">
+                  <button type="submit" class="btn btn-sm" style="padding:3px 10px;font-size:0.75rem;background:rgba(220,38,38,0.15);color:#dc2626;border-color:#dc2626">
+                    🗑️ Delete
+                  </button>
+                </form>
+              </div>
             </td>
           </tr>
           {% endfor %}
